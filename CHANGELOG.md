@@ -1,3 +1,9 @@
+## 7.1.0
+
+ - Added `NonLinearSystem` types to solve systems of nonlinear equations `F(x) = 0` in `n` unknowns ([#50](https://github.com/albertodev01/equations/issues/50)). The available solvers are `NewtonSystem` (Newton's method) and `Broyden` (a quasi-Newton method that updates an approximation of the Jacobian matrix instead of evaluating it on each step). Both use a line search, so they converge from initial guesses for which the plain Newton's method diverges. The Jacobian matrix is approximated numerically, so only the functions are needed
+ - Added `MultiExpressionParser`, which parses and evaluates expressions with one or more variables (such as `x^2 + y*z`). It supports the same syntax as `ExpressionParser`
+ - Added `NonlinearSystemException`
+
 ## 7.0.0
 
  - **BREAKING**: `Algebraic.factor` now includes the leading coefficient as a `Constant` factor when it is not 1, so the product of the factors always equals the original polynomial

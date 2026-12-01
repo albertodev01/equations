@@ -14,6 +14,7 @@
 
 - solve polynomial equations and inequalities with `Algebraic` types;
 - solve nonlinear equations with `NonLinear` types;
+- solve systems of nonlinear equations with `NonLinearSystem` types;
 - solve systems of linear equations with `SystemSolver` types.
 
 The package also provides utilities for:
