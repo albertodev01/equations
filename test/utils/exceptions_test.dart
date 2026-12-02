@@ -8,6 +8,7 @@ void main() {
       const algebraicException = AlgebraicException('Message');
       const nonlinearException = NonlinearException('Message');
       const nonlinearSystemException = NonlinearSystemException('Message');
+      const odeException = OdeException('Message');
       const parserException = ExpressionParserException('Message');
       const matrixException = MatrixException('Message');
       const systemException = SystemSolverException('Message');
@@ -31,6 +32,10 @@ void main() {
       expect(
         nonlinearSystemException,
         equals(const NonlinearSystemException('Message')),
+      );
+      expect(
+        odeException,
+        equals(const OdeException('Message')),
       );
       expect(
         parserException,
@@ -75,6 +80,10 @@ void main() {
         isNot(nonlinearSystemException),
       );
       expect(
+        nonlinearSystemException,
+        isNot(odeException),
+      );
+      expect(
         parserException,
         isNot(matrixException),
       );
@@ -110,6 +119,10 @@ void main() {
       );
       expect(
         nonlinearSystemException == const NonlinearSystemException('Message'),
+        isTrue,
+      );
+      expect(
+        odeException == const OdeException('Message'),
         isTrue,
       );
       expect(
@@ -156,6 +169,10 @@ void main() {
         equals(const NonlinearSystemException('Message').hashCode),
       );
       expect(
+        odeException.hashCode,
+        equals(const OdeException('Message').hashCode),
+      );
+      expect(
         parserException.hashCode,
         equals(const ExpressionParserException('Message').hashCode),
       );
@@ -192,6 +209,10 @@ void main() {
       expect(
         nonlinearSystemException ==
             const NonlinearSystemException('Another Message'),
+        isFalse,
+      );
+      expect(
+        odeException == const OdeException('Another Message'),
         isFalse,
       );
       expect(
@@ -348,6 +369,13 @@ void main() {
         );
       },
     );
+
+    test('OdeException toString()', () {
+      const exception = OdeException('Exception message');
+
+      expect(exception.message, 'Exception message');
+      expect('$exception', equals('OdeException: Exception message'));
+    });
 
     test('InterpolationException toString()', () {
       const exception = InterpolationException('Exception message');

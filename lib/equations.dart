@@ -3,6 +3,7 @@
 ///  - solving polynomial equations and inequalities;
 ///  - solve nonlinear equations;
 ///  - solve systems of nonlinear equations;
+///  - solve ordinary differential equations (a single equation or a system);
 ///  - solve linear systems of equations.
 ///
 /// In addition, you can also find utilities to work with:
@@ -46,6 +47,7 @@ export 'src/nonlinear/types/steffensen.dart';
 export 'src/nonlinear_system/nonlinear_system.dart';
 export 'src/nonlinear_system/types/broyden.dart';
 export 'src/nonlinear_system/types/newton_system.dart';
+export 'src/ode/ode_solver.dart';
 export 'src/system/system.dart';
 export 'src/system/types/cholesky.dart';
 export 'src/system/types/gauss.dart';
@@ -66,6 +68,7 @@ export 'src/utils/exceptions/types/matrix_exception.dart';
 export 'src/utils/exceptions/types/nonlinear_exception.dart';
 export 'src/utils/exceptions/types/nonlinear_system_exception.dart';
 export 'src/utils/exceptions/types/numerical_integration_exception.dart';
+export 'src/utils/exceptions/types/ode_exception.dart';
 export 'src/utils/exceptions/types/parser_exception.dart';
 export 'src/utils/exceptions/types/poly_long_division_exception.dart';
 export 'src/utils/exceptions/types/system_solver_exception.dart';
