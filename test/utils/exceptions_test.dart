@@ -7,6 +7,7 @@ void main() {
       const complexException = ComplexException('Message');
       const algebraicException = AlgebraicException('Message');
       const nonlinearException = NonlinearException('Message');
+      const nonlinearSystemException = NonlinearSystemException('Message');
       const parserException = ExpressionParserException('Message');
       const matrixException = MatrixException('Message');
       const systemException = SystemSolverException('Message');
@@ -26,6 +27,10 @@ void main() {
       expect(
         nonlinearException,
         equals(const NonlinearException('Message')),
+      );
+      expect(
+        nonlinearSystemException,
+        equals(const NonlinearSystemException('Message')),
       );
       expect(
         parserException,
@@ -66,6 +71,10 @@ void main() {
         isNot(parserException),
       );
       expect(
+        nonlinearException,
+        isNot(nonlinearSystemException),
+      );
+      expect(
         parserException,
         isNot(matrixException),
       );
@@ -97,6 +106,10 @@ void main() {
       );
       expect(
         nonlinearException == const NonlinearException('Message'),
+        isTrue,
+      );
+      expect(
+        nonlinearSystemException == const NonlinearSystemException('Message'),
         isTrue,
       );
       expect(
@@ -139,6 +152,10 @@ void main() {
         equals(const NonlinearException('Message').hashCode),
       );
       expect(
+        nonlinearSystemException.hashCode,
+        equals(const NonlinearSystemException('Message').hashCode),
+      );
+      expect(
         parserException.hashCode,
         equals(const ExpressionParserException('Message').hashCode),
       );
@@ -170,6 +187,11 @@ void main() {
       );
       expect(
         nonlinearException == const NonlinearException('Another Message'),
+        isFalse,
+      );
+      expect(
+        nonlinearSystemException ==
+            const NonlinearSystemException('Another Message'),
         isFalse,
       );
       expect(
@@ -208,6 +230,10 @@ void main() {
       expect(
         nonlinearException.messagePrefix,
         equals('NonlinearException'),
+      );
+      expect(
+        nonlinearSystemException.messagePrefix,
+        equals('NonlinearSystemException'),
       );
       expect(
         parserException.messagePrefix,
