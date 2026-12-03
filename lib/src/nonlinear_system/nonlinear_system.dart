@@ -57,27 +57,13 @@ typedef NonLinearSystemResult = ({
 /// A system of nonlinear equations may have no solution, one solution or many
 /// solutions. The algorithms find (at most) one of them, which depends on the
 /// initial guess: a guess close to the solution makes the convergence faster
-/// and more reliable.
+/// and more reliable. The algorithms implemented by this package are:
 ///
-/// ## Available solvers
-///
-/// - [NewtonSystem]: Newton's method with a line search. It converges
-///   quadratically close to a solution;
-/// - [Broyden]: a quasi-Newton method with a line search. Its steps are
-///   cheaper because it updates an approximation of the Jacobian matrix
-///   instead of evaluating it, but it converges superlinearly.
+/// - [NewtonSystem]
+/// - [Broyden]
 /// {@endtemplate}
 abstract base class NonLinearSystem {
   /// {@macro nonlinear_system}
-  ///
-  /// Parameters:
-  ///   - [functions] are the functions `F` such that `F(x) = 0`;
-  ///   - [variables] are the names of the unknowns, which must be as many as
-  ///     the functions;
-  ///   - [initialGuess] contains a value for each variable, in the same order
-  ///     of [variables];
-  ///   - [tolerance] is the accuracy required by the algorithm;
-  ///   - [maxSteps] is the maximum number of steps made by the algorithm.
   ///
   /// Throws a [NonlinearSystemException] if:
   ///   - [functions] is empty, or
@@ -179,9 +165,9 @@ abstract base class NonLinearSystem {
 
     if (other is NonLinearSystem) {
       return runtimeType == other.runtimeType &&
-          sameItems(functions, other.functions) &&
-          sameItems(variables, other.variables) &&
-          sameItems(initialGuess, other.initialGuess) &&
+          NonLinearSystemUtils.sameItems(functions, other.functions) &&
+          NonLinearSystemUtils.sameItems(variables, other.variables) &&
+          NonLinearSystemUtils.sameItems(initialGuess, other.initialGuess) &&
           tolerance == other.tolerance &&
           maxSteps == other.maxSteps;
     } else {
@@ -207,8 +193,11 @@ abstract base class NonLinearSystem {
   ///
   /// Throws an [ExpressionParserException] if the length of [point] is
   /// different from the number of variables.
-  List<double> evaluateOn(List<double> point) =>
-      functions.map((function) => _parser.evaluateOn(function, point)).toList();
+  List<double> evaluateOn(List<double> point) {
+    return functions
+        .map((function) => _parser.evaluateOn(function, point))
+        .toList();
+  }
 
   /// Evaluates the Jacobian matrix of the functions at the given [point],
   /// which contains a value for each variable in the same order of
@@ -222,8 +211,10 @@ abstract base class NonLinearSystem {
   ///
   /// Throws an [ExpressionParserException] if the length of [point] is
   /// different from the number of variables.
-  RealMatrix evaluateJacobianOn(List<double> point) =>
-      numericalJacobian(evaluateOn, point);
+  RealMatrix evaluateJacobianOn(List<double> point) => numericalJacobian(
+    evaluateOn,
+    point,
+  );
 
   /// Solves the system starting from [initialGuess] and returns a
   /// [NonLinearSystemResult].

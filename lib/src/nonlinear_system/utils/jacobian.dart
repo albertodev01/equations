@@ -25,15 +25,9 @@ final _derivativeStep = math.pow(2.220446049250313e-16, 1 / 3) as double;
 /// J(i, j) = (F_i(x + h*e_j) - F_i(x - h*e_j)) / (2h)
 /// ```
 ///
-/// where `e_j` is the j-th unit vector. The step size `h` is the cube root of
-/// the machine epsilon (about `6e-6`), multiplied by `|x_j|` when `|x_j| > 1`
-/// so that it is not too small compared with `x_j`. The formula uses the
-/// actual distance between `x_j + h` and `x_j - h` as they're stored in a
-/// [double], which removes the rounding error of the step itself.
-///
-/// The function is evaluated `2n` times and [point] is not modified. The
-/// returned matrix contains `NaN` or infinite values if [function] does (for
-/// example, `sqrt(x)` evaluated around `x = 0`), so callers must check them.
+/// where `e_j` is the j-th unit vector. The function is evaluated `2n` times
+/// and [point] is not modified. The returned matrix contains `NaN` or infinite
+/// values if [function] does, so callers must check them.
 ///
 /// The [point] must not be empty and [function] must always return a non-empty
 /// list with the same length.

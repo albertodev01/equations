@@ -5,6 +5,7 @@ Here is a quick overview of the main features of the `equations` package. For mo
  - [Algebraic equations](https://github.com/albertodev01/equations/wiki/Algebraic-equations), for solving polynomial equations
  - [Nonlinear equations](https://github.com/albertodev01/equations/wiki/Nonlinear-equations), for solving nonlinear equations
  - [Systems of equations](https://github.com/albertodev01/equations/wiki/Systems-of-equations), for solving systems of linear equations
+ - [Systems of nonlinear equations](https://github.com/albertodev01/equations/wiki/Systems-of-nonlinear-equations), for solving systems of linear equations
  - [Utilities](https://github.com/albertodev01/equations/wiki/Utilities), for working with matrices, evaluating integrals, interpolating data, and more
 
 Everything is exported by a single library:
@@ -243,7 +244,6 @@ The functions are parsed by `MultiExpressionParser`, which has the same syntax a
 
 ```dart
 final parser = MultiExpressionParser(variables: ['x', 'y']);
-
 print(parser.evaluateOn('x^2 + 3*y', [2, 1])); // 7.0
 ```
 

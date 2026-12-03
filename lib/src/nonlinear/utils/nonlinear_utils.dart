@@ -1,7 +1,6 @@
 import 'package:equations/equations.dart';
 
 /// Utility methods shared by the [NonLinear] root-finding algorithms.
-// ignore: avoid_classes_with_only_static_members
 abstract final class NonLinearUtils {
   /// Builds the record returned by [NonLinear.solve] of the given [method] from
   /// the [guesses] it generated. The convergence and the efficiency are

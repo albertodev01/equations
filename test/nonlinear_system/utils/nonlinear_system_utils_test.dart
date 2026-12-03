@@ -9,27 +9,27 @@ import '../../double_approximation_matcher.dart';
 void main() {
   group('euclideanNorm', () {
     test('Computes the Euclidean norm', () {
-      expect(euclideanNorm([3, 4]), equals(5));
-      expect(euclideanNorm([-2]), equals(2));
-      expect(euclideanNorm([1, 2, 2]), equals(3));
-      expect(euclideanNorm([0, 0, 0]), equals(0));
+      expect(NonLinearSystemUtils.euclideanNorm([3, 4]), equals(5));
+      expect(NonLinearSystemUtils.euclideanNorm([-2]), equals(2));
+      expect(NonLinearSystemUtils.euclideanNorm([1, 2, 2]), equals(3));
+      expect(NonLinearSystemUtils.euclideanNorm([0, 0, 0]), equals(0));
     });
   });
 
   group('sameItems', () {
     test('Compares lists item by item', () {
-      expect(sameItems([1, 2], [1, 2]), isTrue);
-      expect(sameItems(['x', 'y'], ['x', 'y']), isTrue);
-      expect(sameItems(<int>[], <int>[]), isTrue);
-      expect(sameItems([1, 2], [2, 1]), isFalse);
-      expect(sameItems([1, 2], [1, 2, 3]), isFalse);
+      expect(NonLinearSystemUtils.sameItems([1, 2], [1, 2]), isTrue);
+      expect(NonLinearSystemUtils.sameItems(['x', 'y'], ['x', 'y']), isTrue);
+      expect(NonLinearSystemUtils.sameItems(<int>[], <int>[]), isTrue);
+      expect(NonLinearSystemUtils.sameItems([1, 2], [2, 1]), isFalse);
+      expect(NonLinearSystemUtils.sameItems([1, 2], [1, 2, 3]), isFalse);
     });
   });
 
   group('newtonDirection', () {
     test('Solves J * d = -F', () {
       // J = [[2, 1], [1, 3]], F = [3, 5] -> d = [-0.8, -1.4]
-      final direction = newtonDirection(
+      final direction = NonLinearSystemUtils.newtonDirection(
         jacobian: RealMatrix.fromData(
           rows: 2,
           columns: 2,
@@ -48,7 +48,7 @@ void main() {
 
     test('Throws when the Jacobian matrix is singular', () {
       expect(
-        () => newtonDirection(
+        () => NonLinearSystemUtils.newtonDirection(
           jacobian: RealMatrix.fromData(
             rows: 2,
             columns: 2,
@@ -67,7 +67,7 @@ void main() {
     test('Throws when the Jacobian matrix is not finite', () {
       for (final value in [double.nan, double.infinity]) {
         expect(
-          () => newtonDirection(
+          () => NonLinearSystemUtils.newtonDirection(
             jacobian: RealMatrix.fromData(
               rows: 2,
               columns: 2,
@@ -88,7 +88,7 @@ void main() {
   group('backtrackingLineSearch', () {
     test('The full step is accepted when it reduces the norm enough', () {
       // F(x) = x - 1 at x = 3: the Newton direction reaches the root
-      final step = backtrackingLineSearch(
+      final step = NonLinearSystemUtils.backtrackingLineSearch(
         function: (p) => [p[0] - 1],
         point: [3],
         values: [2],
@@ -108,7 +108,7 @@ void main() {
       final direction = [-math.atan(x) * (1 + x * x)];
       expect((x + direction[0]).abs(), greaterThan(x));
 
-      final step = backtrackingLineSearch(
+      final step = NonLinearSystemUtils.backtrackingLineSearch(
         function: (p) => [math.atan(p[0])],
         point: [x],
         values: values,
@@ -128,7 +128,7 @@ void main() {
       const x = 3.0;
       final direction = [-math.log(x) * x];
 
-      final step = backtrackingLineSearch(
+      final step = NonLinearSystemUtils.backtrackingLineSearch(
         function: (p) => [math.log(p[0])],
         point: [x],
         values: [math.log(x)],
@@ -141,7 +141,7 @@ void main() {
 
     test('Returns null when no step reduces the norm', () {
       // F(x) = x at x = 1, but the direction moves away from the root
-      final step = backtrackingLineSearch(
+      final step = NonLinearSystemUtils.backtrackingLineSearch(
         function: (p) => [p[0]],
         point: [1],
         values: [1],
@@ -154,7 +154,7 @@ void main() {
     test('The point is not modified', () {
       final point = [3.0];
 
-      backtrackingLineSearch(
+      NonLinearSystemUtils.backtrackingLineSearch(
         function: (p) => [p[0] - 1],
         point: point,
         values: [2],
