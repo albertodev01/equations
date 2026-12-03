@@ -61,6 +61,7 @@ typedef NonLinearSystemResult = ({
 ///
 /// - [NewtonSystem]
 /// - [Broyden]
+/// - [LevenbergMarquardt]
 /// {@endtemplate}
 abstract base class NonLinearSystem {
   /// {@macro nonlinear_system}

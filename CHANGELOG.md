@@ -1,6 +1,6 @@
 ## 7.1.0
 
- - Added `NonLinearSystem` types to solve systems of nonlinear equations `F(x) = 0` in `n` unknowns. The available solvers are `NewtonSystem` (Newton's method) and `Broyden` (a quasi-Newton method).
+ - Added `NonLinearSystem` types to solve systems of nonlinear equations `F(x) = 0` in `n` unknowns. The available solvers are `NewtonSystem` (Newton's method), `Broyden` (a quasi-Newton method) and `LevenbergMarquardt` (a damped least-squares method that also works where the Jacobian matrix is singular).
  - Added `MultiExpressionParser`, which parses and evaluates expressions with one or more variables (such as `x^2 + y*z`). It supports the same syntax as `ExpressionParser`
  - Added `NonlinearSystemException`
 
