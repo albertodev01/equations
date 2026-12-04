@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <meta name="viewport" content="width=device-width, height=device-height, initial-scale=1, user-scalable=no">
+  <meta name="description" content="API docs for the MultiExpressionParser.new constructor from Class MultiExpressionParser from the equations library, for the Dart programming language.">
+  <title>MultiExpressionParser.new constructor - MultiExpressionParser - equations library - Dart API</title>
+
+
+  
+  <link rel="preconnect" href="https://fonts.gstatic.com">
+  <link href="https://fonts.googleapis.com/css2?family=Roboto+Mono:ital,wght@0,300;0,400;0,500;0,700;1,400&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0" rel="stylesheet">
+  
+  <link rel="stylesheet" href="../../static-assets/github.css?v1">
+  <link rel="stylesheet" href="../../static-assets/styles.css?v1">
+  <link rel="icon" href="../../static-assets/favicon.png?v1">
+  
+</head>
+
+<body data-base-href="../../" data-using-base-href="false" class="light-theme">
+<div id="overlay-under-drawer"></div>
+<header id="title">
+  <span id="sidenav-left-toggle" class="material-symbols-outlined" role="button" tabindex="0">menu</span>
+  <ol class="breadcrumbs gt-separated dark hidden-xs">
+    <li><a href="../../index.html">equations</a></li>
+    <li><a href="../../equations/">equations.dart</a></li>
+    <li><a href="../../equations/MultiExpressionParser-class.html">MultiExpressionParser</a></li>
+    <li class="self-crumb">MultiExpressionParser.new constructor</li>
+  </ol>
+  <div class="self-name">MultiExpressionParser.new</div>
+  <form class="search navbar-right" role="search">
+    <input type="text" id="search-box" autocomplete="off" disabled class="form-control typeahead" placeholder="Loading search...">
+  </form>
+  <button class="toggle" id="theme-button" title="Toggle between light and dark mode" aria-label="Light and dark mode toggle">
+    <span id="dark-theme-button" class="material-symbols-outlined" aria-hidden="true">
+      dark_mode
+    </span>
+    <span id="light-theme-button" class="material-symbols-outlined" aria-hidden="true">
+      light_mode
+    </span>
+  </button>
+</header>
+<main>
+  <div
+      id="dartdoc-main-content"
+      class="main-content"
+      data-above-sidebar="equations&#47;MultiExpressionParser-class-sidebar.html"
+      data-below-sidebar="">
+      <div>
+<h1><span class="kind-constructor">MultiExpressionParser</span> constructor 
+</h1></div>
+
+    <section class="multi-line-signature">
+      
+      <span class="name ">MultiExpressionParser</span>(<wbr>{<ol class="parameter-list"> <li><span class="parameter" id="param-variables"><span>required</span> <span class="type-annotation"><a href="https://api.flutter.dev/flutter/dart-core/List-class.html">List</a><span class="signature">&lt;<wbr><span class="type-parameter"><a href="https://api.flutter.dev/flutter/dart-core/String-class.html">String</a></span>&gt;</span></span> <span class="parameter-name">variables</span>, </span></li>
+</ol>})
+    </section>
+    
+<section class="desc markdown">
+  <p>Parses mathematical expressions with real numbers and one or more variables.
+The variable names are given to the constructor and their order defines the
+order of the values in the evaluation point. For example:</p>
+<pre class="language-dart"><code class="language-dart">final parser = MultiExpressionParser(variables: ['x', 'y', 'z']);
+
+// x = 1, y = 2, z = 3
+print(parser.evaluateOn('x^2 + y^2 + z^2', [1, 2, 3])); // 14.0
+print(parser.evaluateOn('x*y - z', [1, 2, 3])); // -1.0
+</code></pre>
+<p>A variable name starts with a letter, which can be followed by letters,
+digits or underscores (for example <code>x</code>, <code>y2</code>, <code>x_10</code> or <code>alpha</code>). Variable
+names are case-sensitive and they cannot be equal to the name of a constant
+or a function supported by the parser.</p>
+<p>The expression syntax is the same as the one of <a href="../../equations/ExpressionParser-class.html">ExpressionParser</a>: the
+operators, the functions, the constants and their precedence are identical.
+The product requires the star (*) symbol. Here's a list of all the
+operators supported by the parser:</p>
+<ul>
+<li>
+<ul>
+<li>(sum)</li>
+</ul>
+</li>
+<li>
+<ul>
+<li>(difference and negation)</li>
+</ul>
+</li>
+<li>
+<ul>
+<li>(product)</li>
+</ul>
+</li>
+<li>/ (division)</li>
+<li>^ (power)</li>
+<li>sqrt(a) (square root of <code>a</code>)</li>
+<li>abs(a) (absolute value of <code>a</code>)</li>
+<li>sin(a) (sine of <code>a</code>)</li>
+<li>cos(a) (cosine of <code>a</code>)</li>
+<li>tan(a) (tangent of <code>a</code>)</li>
+<li>log(a) (natural logarithm of <code>a</code>)</li>
+<li>acos(a) (arc cosine of <code>a</code>)</li>
+<li>asin(a) (arc sine of <code>a</code>)</li>
+<li>atan(a) (arc tangent of <code>a</code>)</li>
+<li>csc(a) (cosecant of <code>a</code>)</li>
+<li>sec(a) (secant of <code>a</code>)</li>
+</ul>
+<p>Operators are applied in this order, from the highest to the lowest
+precedence:</p>
+<ol>
+<li>parentheses and functions (<code>sqrt(...)</code>, <code>sin(...)</code>, ...)</li>
+<li>negation (<code>-</code>)</li>
+<li>power (<code>^</code>), which is right-associative: <code>2^3^2</code> is <code>2^(3^2)</code></li>
+<li>product (<code>*</code>) and division (<code>/</code>), from left to right</li>
+<li>sum (<code>+</code>) and difference (<code>-</code>), from left to right</li>
+</ol>
+<p>Note that negation binds more tightly than the power, so <code>-x^2</code> is
+evaluated as <code>(-x)^2</code>. Use <code>-(x^2)</code> or <code>0 - x^2</code> to negate a power.</p>
+<p>This parser is also able to recognize some constants:</p>
+<ul>
+<li>pi (pi, the ratio of the circumference to the diameter)</li>
+<li>e (Euler's number)</li>
+<li>sqrt2 (the square root of 2)</li>
+<li>sqrt3 (the square root of 3)</li>
+<li>G (Gauss's constant, 1 / agm(1, sqrt(2)))</li>
+</ul>
+<p>Names are always read as a whole: with the variables <code>x1</code> and <code>x10</code>, the
+expression <code>x10 - x1</code> subtracts <code>x1</code> from <code>x10</code>. A name that is neither a
+variable nor a constant makes the expression invalid.</p>
+<p>The <code>variables</code> list contains the names of the variables that can appear
+in the expressions. The order matters: the i-th value of the evaluation
+point given to <a href="../../equations/MultiExpressionParser/evaluateOn.html">evaluateOn</a> is the value of the i-th variable.</p>
+<p>Throws an <a href="../../equations/ExpressionParserException-class.html">ExpressionParserException</a> if:</p>
+<ul>
+<li><code>variables</code> is empty, or</li>
+<li>a variable name is not valid (it doesn't start with a letter, or it
+contains characters other than letters, digits or underscores), or</li>
+<li>a variable name is equal to a constant or a function name, or</li>
+<li>a variable name appears more than once.</li>
+</ul>
+</section>
+
+
+    
+<section class="summary source-code" id="source">
+  <h2><span>Implementation</span></h2>
+  <pre class="language-dart"><code class="language-dart">new({required List&lt;String&gt; variables})
+  : variables = List.unmodifiable(variables),
+    _indices = variables.asMap().map(
+      (index, name) =&gt; MapEntry(name, index),
+    ) {
+  if (variables.isEmpty) {
+    throw const ExpressionParserException(
+      &#39;There must be at least one variable.&#39;,
+    );
+  }
+
+  for (final name in variables) {
+    if (!_validName.hasMatch(name)) {
+      throw ExpressionParserException(
+        &quot;The variable name &#39;$name&#39; is not valid. It must start with a &quot;
+        &#39;letter, which can be followed by letters, digits or underscores.&#39;,
+      );
+    }
+
+    if (_constants.containsKey(name) || _functions.containsKey(name)) {
+      throw ExpressionParserException(
+        &quot;The variable name &#39;$name&#39; is reserved because it&#39;s the name of a &quot;
+        &#39;constant or a function.&#39;,
+      );
+    }
+  }
+
+  if (_indices.length != variables.length) {
+    throw const ExpressionParserException(
+      &#39;The variable names must be unique.&#39;,
+    );
+  }
+}</code></pre>
+</section>
+
+
+  </div> <!-- /.main-content -->
+  <div id="dartdoc-sidebar-left" class="sidebar sidebar-offcanvas-left">
+    <!-- The search input and breadcrumbs below are only responsively visible at low resolutions. -->
+<header id="header-search-sidebar" class="hidden-l">
+  <form class="search-sidebar" role="search">
+    <input type="text" id="search-sidebar" autocomplete="off" disabled class="form-control typeahead" placeholder="Loading search...">
+  </form>
+</header>
+<ol class="breadcrumbs gt-separated dark hidden-l" id="sidebar-nav">
+    <li><a href="../../index.html">equations</a></li>
+    <li><a href="../../equations/">equations</a></li>
+    <li><a href="../../equations/MultiExpressionParser-class.html">MultiExpressionParser</a></li>
+    <li class="self-crumb">MultiExpressionParser.new constructor</li>
+</ol>
+
+    <h5>MultiExpressionParser class</h5>
+    <div id="dartdoc-sidebar-left-content"></div>
+  </div><!--/.sidebar-offcanvas-left-->
+  <div id="dartdoc-sidebar-right" class="sidebar sidebar-offcanvas-right">
+  </div><!--/.sidebar-offcanvas-->
+</main>
+<footer>
+  <span class="no-break">
+    equations
+      7.1.0
+  </span>
+  
+</footer>
+
+
+<script src="../../static-assets/highlight.pack.js?v1"></script>
+<script src="../../static-assets/docs.dart.js"></script>
+
+</body>
+</html>
+

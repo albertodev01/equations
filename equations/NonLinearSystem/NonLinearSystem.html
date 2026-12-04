@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <meta name="viewport" content="width=device-width, height=device-height, initial-scale=1, user-scalable=no">
+  <meta name="description" content="API docs for the NonLinearSystem.new constructor from Class NonLinearSystem from the equations library, for the Dart programming language.">
+  <title>NonLinearSystem.new constructor - NonLinearSystem - equations library - Dart API</title>
+
+
+  
+  <link rel="preconnect" href="https://fonts.gstatic.com">
+  <link href="https://fonts.googleapis.com/css2?family=Roboto+Mono:ital,wght@0,300;0,400;0,500;0,700;1,400&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0" rel="stylesheet">
+  
+  <link rel="stylesheet" href="../../static-assets/github.css?v1">
+  <link rel="stylesheet" href="../../static-assets/styles.css?v1">
+  <link rel="icon" href="../../static-assets/favicon.png?v1">
+  
+</head>
+
+<body data-base-href="../../" data-using-base-href="false" class="light-theme">
+<div id="overlay-under-drawer"></div>
+<header id="title">
+  <span id="sidenav-left-toggle" class="material-symbols-outlined" role="button" tabindex="0">menu</span>
+  <ol class="breadcrumbs gt-separated dark hidden-xs">
+    <li><a href="../../index.html">equations</a></li>
+    <li><a href="../../equations/">equations.dart</a></li>
+    <li><a href="../../equations/NonLinearSystem-class.html">NonLinearSystem</a></li>
+    <li class="self-crumb">NonLinearSystem.new constructor</li>
+  </ol>
+  <div class="self-name">NonLinearSystem.new</div>
+  <form class="search navbar-right" role="search">
+    <input type="text" id="search-box" autocomplete="off" disabled class="form-control typeahead" placeholder="Loading search...">
+  </form>
+  <button class="toggle" id="theme-button" title="Toggle between light and dark mode" aria-label="Light and dark mode toggle">
+    <span id="dark-theme-button" class="material-symbols-outlined" aria-hidden="true">
+      dark_mode
+    </span>
+    <span id="light-theme-button" class="material-symbols-outlined" aria-hidden="true">
+      light_mode
+    </span>
+  </button>
+</header>
+<main>
+  <div
+      id="dartdoc-main-content"
+      class="main-content"
+      data-above-sidebar="equations&#47;NonLinearSystem-class-sidebar.html"
+      data-below-sidebar="">
+      <div>
+<h1><span class="kind-constructor">NonLinearSystem</span> constructor 
+</h1></div>
+
+    <section class="multi-line-signature">
+      
+      <span class="name ">NonLinearSystem</span>(<wbr>{<ol class="parameter-list"> <li><span class="parameter" id="param-functions"><span>required</span> <span class="type-annotation"><a href="https://api.flutter.dev/flutter/dart-core/List-class.html">List</a><span class="signature">&lt;<wbr><span class="type-parameter"><a href="https://api.flutter.dev/flutter/dart-core/String-class.html">String</a></span>&gt;</span></span> <span class="parameter-name">functions</span>, </span></li>
+<li><span class="parameter" id="param-variables"><span>required</span> <span class="type-annotation"><a href="https://api.flutter.dev/flutter/dart-core/List-class.html">List</a><span class="signature">&lt;<wbr><span class="type-parameter"><a href="https://api.flutter.dev/flutter/dart-core/String-class.html">String</a></span>&gt;</span></span> <span class="parameter-name">variables</span>, </span></li>
+<li><span class="parameter" id="param-initialGuess"><span>required</span> <span class="type-annotation"><a href="https://api.flutter.dev/flutter/dart-core/List-class.html">List</a><span class="signature">&lt;<wbr><span class="type-parameter"><a href="https://api.flutter.dev/flutter/dart-core/double-class.html">double</a></span>&gt;</span></span> <span class="parameter-name">initialGuess</span>, </span></li>
+<li><span class="parameter" id="param-tolerance"><span>required</span> <span class="type-annotation"><a href="https://api.flutter.dev/flutter/dart-core/double-class.html">double</a></span> <span class="parameter-name">tolerance</span>, </span></li>
+<li><span class="parameter" id="param-maxSteps"><span>required</span> <span class="type-annotation"><a href="https://api.flutter.dev/flutter/dart-core/int-class.html">int</a></span> <span class="parameter-name">maxSteps</span>, </span></li>
+</ol>})
+    </section>
+    
+<section class="desc markdown">
+  <p>An abstract class that represents a system of nonlinear equations, which
+can be solved using various iterative algorithms. A system of <code>n</code> equations
+in <code>n</code> unknowns is written as</p>
+<pre class="language-none"><code class="language-none">F(x) = 0
+</code></pre>
+<p>where <code>x</code> is a vector of <code>n</code> values and <code>F</code> is a vector of <code>n</code> functions.
+For example, this system of two equations in the <code>x</code> and <code>y</code> unknowns</p>
+<pre class="language-none"><code class="language-none">x^2 + y^2 = 4
+x - y = 0
+</code></pre>
+<p>is solved by writing each equation as a function that must be zero:</p>
+<pre class="language-dart"><code class="language-dart">final system = NewtonSystem(
+  functions: ['x^2 + y^2 - 4', 'x - y'],
+  variables: ['x', 'y'],
+  initialGuess: [1, 1],
+);
+
+final (:solution, :converged, residual: _, guesses: _) = system.solve();
+print(solution); // [1.4142135623730951, 1.4142135623730951]
+</code></pre>
+<p>The functions are parsed by <a href="../../equations/MultiExpressionParser-class.html">MultiExpressionParser</a>, so they use its syntax
+and they can only contain the given variables. The order of the variables
+is the order of the values in the initial guess and in the solution.</p>
+<p>A system of nonlinear equations may have no solution, one solution or many
+solutions. The algorithms find (at most) one of them, which depends on the
+initial guess: a guess close to the solution makes the convergence faster
+and more reliable. The algorithms implemented by this package are:</p>
+<ul>
+<li><a href="../../equations/NewtonSystem-class.html">NewtonSystem</a></li>
+<li><a href="../../equations/Broyden-class.html">Broyden</a></li>
+<li><a href="../../equations/LevenbergMarquardt-class.html">LevenbergMarquardt</a></li>
+</ul>
+<p>Throws a <a href="../../equations/NonlinearSystemException-class.html">NonlinearSystemException</a> if:</p>
+<ul>
+<li><code>functions</code> is empty, or</li>
+<li>the number of functions is different from the number of variables,
+or</li>
+<li>a function cannot be parsed (it is malformed or it contains a name
+that is neither a variable nor a constant), or</li>
+<li>the length of <code>initialGuess</code> is different from the number of
+variables, or it contains NaN or infinite values, or</li>
+<li><code>tolerance</code> is not positive, or it is NaN or infinite, or</li>
+<li><code>maxSteps</code> is not positive.</li>
+</ul>
+<p>Throws an <a href="../../equations/ExpressionParserException-class.html">ExpressionParserException</a> if the variable names are not
+valid (see <a href="../../equations/MultiExpressionParser-class.html">MultiExpressionParser</a> for the rules).</p>
+</section>
+
+
+    
+<section class="summary source-code" id="source">
+  <h2><span>Implementation</span></h2>
+  <pre class="language-dart"><code class="language-dart">new({
+  required List&lt;String&gt; functions,
+  required List&lt;String&gt; variables,
+  required List&lt;double&gt; initialGuess,
+  required this.tolerance,
+  required this.maxSteps,
+}) : functions = List.unmodifiable(functions),
+     initialGuess = List.unmodifiable(initialGuess),
+     _parser = MultiExpressionParser(variables: variables) {
+  if (functions.isEmpty) {
+    throw const NonlinearSystemException(
+      &#39;There must be at least one function.&#39;,
+    );
+  }
+
+  if (functions.length != variables.length) {
+    throw NonlinearSystemException(
+      &#39;The number of functions (${functions.length}) must be equal to the &#39;
+      &#39;number of variables (${variables.length}).&#39;,
+    );
+  }
+
+  for (final function in functions) {
+    if (!_parser.isValidExpression(function)) {
+      throw NonlinearSystemException(
+        &quot;The function &#39;$function&#39; cannot be parsed. Make sure that all &quot;
+        &#39;operators are supported and that the only variables are &#39;
+        &#39;$variables.&#39;,
+      );
+    }
+  }
+
+  if (initialGuess.length != variables.length) {
+    throw NonlinearSystemException(
+      &#39;The initial guess must have ${variables.length} values (one for each &#39;
+      &#39;variable) but it has ${initialGuess.length}.&#39;,
+    );
+  }
+
+  if (!initialGuess.every((value) =&gt; value.isFinite)) {
+    throw const NonlinearSystemException(
+      &#39;The initial guess must contain only finite values.&#39;,
+    );
+  }
+
+  if (!tolerance.isFinite || tolerance &lt;= 0) {
+    throw const NonlinearSystemException(
+      &#39;The tolerance must be a positive, finite value.&#39;,
+    );
+  }
+
+  if (maxSteps &lt;= 0) {
+    throw const NonlinearSystemException(
+      &#39;The maximum number of steps must be positive.&#39;,
+    );
+  }
+}</code></pre>
+</section>
+
+
+  </div> <!-- /.main-content -->
+  <div id="dartdoc-sidebar-left" class="sidebar sidebar-offcanvas-left">
+    <!-- The search input and breadcrumbs below are only responsively visible at low resolutions. -->
+<header id="header-search-sidebar" class="hidden-l">
+  <form class="search-sidebar" role="search">
+    <input type="text" id="search-sidebar" autocomplete="off" disabled class="form-control typeahead" placeholder="Loading search...">
+  </form>
+</header>
+<ol class="breadcrumbs gt-separated dark hidden-l" id="sidebar-nav">
+    <li><a href="../../index.html">equations</a></li>
+    <li><a href="../../equations/">equations</a></li>
+    <li><a href="../../equations/NonLinearSystem-class.html">NonLinearSystem</a></li>
+    <li class="self-crumb">NonLinearSystem.new constructor</li>
+</ol>
+
+    <h5>NonLinearSystem class</h5>
+    <div id="dartdoc-sidebar-left-content"></div>
+  </div><!--/.sidebar-offcanvas-left-->
+  <div id="dartdoc-sidebar-right" class="sidebar sidebar-offcanvas-right">
+  </div><!--/.sidebar-offcanvas-->
+</main>
+<footer>
+  <span class="no-break">
+    equations
+      7.1.0
+  </span>
+  
+</footer>
+
+
+<script src="../../static-assets/highlight.pack.js?v1"></script>
+<script src="../../static-assets/docs.dart.js"></script>
+
+</body>
+</html>
+
