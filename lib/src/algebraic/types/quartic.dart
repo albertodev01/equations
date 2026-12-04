@@ -14,9 +14,11 @@ part of '../algebraic.dart';
 ///
 /// With complex coefficients, there is no such rule.
 ///
-/// The roots are computed with the general closed-form formula, so they are
-/// subject to rounding errors. In particular, roots that are very close to
-/// each other are sensitive to small changes in the coefficients.
+/// The roots are computed with the general closed-form formula and then
+/// refined with a few steps of the Durand-Kerner method, because the formula
+/// alone loses accuracy when the roots have very different magnitudes. Roots
+/// that are very close to each other are still sensitive to small changes in
+/// the coefficients, so they can only be computed with a lower accuracy.
 /// {@endtemplate}
 ///
 /// {@template quartic_algebraic_examples}
@@ -153,11 +155,41 @@ final class Quartic extends Algebraic {
       ];
     }
 
-    // Divide by the leading coefficient to get x^4 + Bx^3 + Cx^2 + Dx + E = 0
-    final fb = b / a;
-    final fc = c / a;
-    final fd = d / a;
-    final fe = e / a;
+    final s = AlgebraicUtils.rootScale([b / a, c / a, d / a, e / a]);
+    final coefficients = AlgebraicUtils.scaleCoefficients([
+      const Complex.fromReal(1),
+      b / a,
+      c / a,
+      d / a,
+      e / a,
+    ], s);
+    final [_, fb, fc, fd, fe] = coefficients;
+
+    return AlgebraicUtils.durandKerner(
+      coefficients,
+      _solveMonic(fb, fc, fd, fe),
+      precision: 4 * AlgebraicUtils.epsilon,
+      maxSteps: _refinementSteps,
+      minGuessDistance: _minGuessDistance,
+    ).map((y) => y * Complex.fromReal(s)).toList(growable: false);
+  }
+
+  /// The maximum number of Durand-Kerner steps used to refine the roots given
+  /// by the formula. The roots usually stop changing after 1 or 2 steps.
+  static const _refinementSteps = 10;
+
+  /// The distance used to separate two equal roots of the formula, which are
+  /// moved apart when they are not accurate.
+  static const _minGuessDistance = 1.0e-6;
+
+  /// Solves _x^4 + Bx^3 + Cx^2 + Dx + E = 0_ with the closed-form formula,
+  /// where [fb], [fc], [fd] and [fe] are the coefficients B, C, D and E.
+  static List<Complex> _solveMonic(
+    Complex fb,
+    Complex fc,
+    Complex fd,
+    Complex fe,
+  ) {
     final shift = fb / const Complex.fromReal(4);
 
     // The substitution x = y - B/4 gives the depressed quartic
@@ -199,7 +231,7 @@ final class Quartic extends Algebraic {
   /// Solves _x^4 + Bx^3 + Cx^2 + Dx + E = 0_ with the general closed-form
   /// formula, where [p] and [q] are coefficients of the depressed quartic (see
   /// [solutions]
-  List<Complex> _solveGeneralQuartic(
+  static List<Complex> _solveGeneralQuartic(
     Complex fb,
     Complex fc,
     Complex fd,

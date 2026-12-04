@@ -40,7 +40,7 @@ final solutions = equation.solutions();
 
 // -1.0447245173314326 + 1.779297792074603i
 // 0.3113353509227148 - 2.7574534545940717i
-// 0.7333891664087178 + 0.978155662519469i
+// 0.7333891664087181 + 0.9781556625194694i
 solutions.forEach(print);
 ```
 
@@ -215,7 +215,7 @@ final levenbergMarquardt = LevenbergMarquardt(
   initialGuess: [-0.5, 0],
 );
 
-print(levenbergMarquardt.solve().solution); // [0.999999999999969, 0.9999999999998974]
+print(levenbergMarquardt.solve().solution); // [0.9999999999999689, 0.9999999999998973]
 ```
 
 A nonlinear system can have more than one solution, and the solvers return the one they reach from the initial guess. The system above has four real solutions, so a different initial guess can give a different one:

@@ -31,7 +31,7 @@ final class Bisection extends NonLinear {
     required this.a,
     required this.b,
     super.tolerance = 1.0e-10,
-    super.maxSteps = 30,
+    super.maxSteps = 100,
   });
 
   /// The starting point of the interval.

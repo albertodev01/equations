@@ -121,6 +121,18 @@ void main() {
       );
     });
 
+    test('The default maximum number of steps reaches the tolerance', () {
+      const bisection = Bisection(function: 'x - pi/3', a: -9, b: 31);
+      final guesses = bisection.solve().guesses;
+
+      expect(bisection.maxSteps, equals(100));
+      expect(guesses.length, equals(39));
+      expect(
+        guesses.last,
+        const MoreOrLessEquals(1.0471975511965976, precision: 1.0e-10),
+      );
+    });
+
     group('Roots tests', () {
       void verifySolution(
         String equation,

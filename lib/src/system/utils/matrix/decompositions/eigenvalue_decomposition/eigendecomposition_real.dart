@@ -57,6 +57,110 @@ final class EigendecompositionReal
 
   @override
   List<RealMatrix> decompose() {
+    final (:realEigenvalues, :complexEigenvalues, :eigenVectors) = _reduce();
+
+    // Now there's just the need to build 'Q' and 'V'.
+    final dataMatrixD = List<List<double>>.generate(
+      matrix.rowCount,
+      (_) => List<double>.generate(matrix.columnCount, (_) => 0),
+    );
+
+    for (var i = 0; i < matrix.rowCount; ++i) {
+      dataMatrixD[i][i] = realEigenvalues[i];
+
+      if (complexEigenvalues[i] > 0) {
+        dataMatrixD[i][i + 1] = complexEigenvalues[i];
+      } else if (complexEigenvalues[i] < 0) {
+        dataMatrixD[i][i - 1] = complexEigenvalues[i];
+      }
+    }
+
+    // Building D and V.
+    final D = RealMatrix.fromData(
+      rows: matrix.rowCount,
+      columns: matrix.columnCount,
+      data: dataMatrixD,
+    );
+
+    final V = RealMatrix.fromData(
+      rows: eigenVectors.length,
+      columns: eigenVectors.first.length,
+      data: eigenVectors,
+    );
+
+    final RealMatrix inverseV;
+    try {
+      inverseV = V.inverse();
+    } on MatrixException {
+      throw _notDiagonalizableError;
+    }
+
+    final n = matrix.rowCount;
+    final scale = matrix.flattenData.fold<double>(
+      0,
+      (m, value) => math.max(m, value.abs()),
+    );
+    final residual = (V * D * inverseV - matrix).flattenData.fold<double>(
+      0,
+      (m, value) => math.max(m, value.abs()),
+    );
+    if (!(residual <= n * _defectiveTolerance * scale)) {
+      throw _notDiagonalizableError;
+    }
+
+    return [V, D, inverseV];
+  }
+
+  /// Returns the eigenvalues of the matrix, in the same order as the diagonal
+  /// of `D` in [decompose]. A pair of complex conjugate eigenvalues is
+  /// returned as two consecutive values.
+  ///
+  /// Unlike [decompose], this method doesn't need the eigenvectors to be
+  /// linearly independent, so it also works with defective matrices (which
+  /// are not diagonalizable but have eigenvalues anyway).
+  ///
+  /// Throws a [MatrixException] if the matrix is not square or if it contains
+  /// NaN or infinite values.
+  List<Complex> eigenvalues() {
+    final (:realEigenvalues, :complexEigenvalues, eigenVectors: _) = _reduce();
+
+    return List<Complex>.generate(
+      matrix.rowCount,
+      (i) => Complex(realEigenvalues[i], complexEigenvalues[i]),
+    );
+  }
+
+  /// Returns an upper Hessenberg matrix (zeros below the first subdiagonal)
+  /// that is similar to the matrix, so it has the same characteristic
+  /// polynomial and eigenvalues. It's computed with Householder
+  /// transformations.
+  ///
+  /// Throws a [MatrixException] if the matrix is not square or if it contains
+  /// NaN or infinite values.
+  List<List<double>> hessenbergForm() {
+    _validate();
+
+    final n = matrix.rowCount;
+    final hessenberg = matrix.toListOfList();
+
+    _nonsymmetricHessReduction(
+      eigenVectors: matrix.toListOfList(),
+      hessenbergCache: hessenberg,
+      hessenbergValues: List<double>.filled(n, 0),
+    );
+
+    for (var i = 2; i < n; i++) {
+      for (var j = 0; j < i - 1; j++) {
+        hessenberg[i][j] = 0;
+      }
+    }
+
+    return hessenberg;
+  }
+
+  /// Throws a [MatrixException] if the matrix is not square or if it contains
+  /// NaN or infinite values.
+  void _validate() {
     if (!matrix.isSquareMatrix) {
       throw const MatrixException('The matrix must be square.');
     }
@@ -67,6 +171,18 @@ final class EigendecompositionReal
         'infinite values.',
       );
     }
+  }
+
+  /// Computes the real and the imaginary parts of the eigenvalues, and the
+  /// eigenvectors (which are linearly independent only when the matrix is
+  /// diagonalizable).
+  ({
+    List<double> realEigenvalues,
+    List<double> complexEigenvalues,
+    List<List<double>> eigenVectors,
+  })
+  _reduce() {
+    _validate();
 
     // Variables setup
     final realEigenvalues = List<double>.generate(matrix.rowCount, (_) => 0.0);
@@ -114,61 +230,11 @@ final class EigendecompositionReal
       );
     }
 
-    // Now there's just the need to build 'Q' and 'V'.
-    final dataMatrixD = List<List<double>>.generate(
-      matrix.rowCount,
-      (_) => List<double>.generate(matrix.columnCount, (_) => 0),
+    return (
+      realEigenvalues: realEigenvalues,
+      complexEigenvalues: complexEigenvalues,
+      eigenVectors: eigenVectors,
     );
-
-    for (var i = 0; i < matrix.rowCount; ++i) {
-      dataMatrixD[i][i] = realEigenvalues[i];
-
-      if (complexEigenvalues[i] > 0) {
-        dataMatrixD[i][i + 1] = complexEigenvalues[i];
-      } else if (complexEigenvalues[i] < 0) {
-        dataMatrixD[i][i - 1] = complexEigenvalues[i];
-      }
-    }
-
-    // Building D and V.
-    final D = RealMatrix.fromData(
-      rows: matrix.rowCount,
-      columns: matrix.columnCount,
-      data: dataMatrixD,
-    );
-
-    final V = RealMatrix.fromData(
-      rows: eigenVectors.length,
-      columns: eigenVectors.first.length,
-      data: eigenVectors,
-    );
-
-    // When the matrix is defective (it doesn't have n linearly independent
-    // eigenvectors), V is singular and the decomposition doesn't exist.
-    final RealMatrix inverseV;
-    try {
-      inverseV = V.inverse();
-    } on MatrixException {
-      throw _notDiagonalizableError;
-    }
-
-    // A nearly defective matrix can have a V that is invertible in floating
-    // point arithmetic, but so ill-conditioned that V x D x V^-1 is far from
-    // the original matrix.
-    final n = matrix.rowCount;
-    final scale = matrix.flattenData.fold<double>(
-      0,
-      (m, value) => math.max(m, value.abs()),
-    );
-    final residual = (V * D * inverseV - matrix).flattenData.fold<double>(
-      0,
-      (m, value) => math.max(m, value.abs()),
-    );
-    if (!(residual <= n * _defectiveTolerance * scale)) {
-      throw _notDiagonalizableError;
-    }
-
-    return [V, D, inverseV];
   }
 
   /// Uses Householder reduction to transform a symmetric matrix to tridiagonal

@@ -23,9 +23,6 @@ import 'package:equations/src/nonlinear/utils/nonlinear_utils.dart';
 ///   - The rate of convergence is quadratic. Each step evaluates the function
 ///     twice, so the efficiency index is `sqrt(2)`: faster than bisection but
 ///     slower than Newton's method.
-///
-///   - The algorithm stops when `|f(x)|` or the width of the interval that
-///     contains the root is smaller than [tolerance].
 /// {@endtemplate}
 final class Ridders extends NonLinear {
   /// {@macro ridders}
@@ -134,7 +131,7 @@ final class Ridders extends NonLinear {
         y0 = y;
       }
 
-      if (y.abs() < tolerance || (x1 - x0).abs() < tolerance) {
+      if (NonLinearUtils.isNarrow(x0, x1, tolerance)) {
         break;
       }
 

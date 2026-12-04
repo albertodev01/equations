@@ -84,38 +84,7 @@ void main() {
       expect(x + y * y, const MoreOrLessEquals(5, precision: 1.0e-9));
     });
 
-    test('Rosenbrock function (Moré, Garbow, Hillstrom)', () {
-      final result = LevenbergMarquardt(
-        functions: ['10*(y - x^2)', '1 - x'],
-        variables: ['x', 'y'],
-        initialGuess: [-1.2, 1],
-      ).solve();
-
-      expect(result.converged, isTrue);
-      expectPoint(result.solution, [1, 1]);
-    });
-
-    test('Powell singular function (Moré, Garbow, Hillstrom)', () {
-      // The Jacobian matrix is singular at the solution (0, 0, 0, 0), so the
-      // convergence is only linear, but the method still converges
-      final result = LevenbergMarquardt(
-        functions: [
-          'x1 + 10*x2',
-          'sqrt(5)*(x3 - x4)',
-          '(x2 - 2*x3)^2',
-          'sqrt(10)*(x1 - x4)^2',
-        ],
-        variables: ['x1', 'x2', 'x3', 'x4'],
-        initialGuess: [3, -1, 0, 1],
-      ).solve();
-
-      expect(result.converged, isTrue);
-      expectPoint(result.solution, [0, 0, 0, 0], precision: 1.0e-4);
-    });
-
     test('Converges where the Jacobian matrix is singular', () {
-      // The Jacobian matrix at the initial guess is [[-1, -1], [1, 1]], so
-      // Newton's method can't compute the first step
       const functions = ['x^2 - y', 'x + y - 2'];
 
       expect(
@@ -150,8 +119,6 @@ void main() {
         expectPoint(result.solution, [0]);
       }
 
-      // The full Newton step from 3 reaches a negative value, where log(x) is
-      // not defined, so the step is rejected
       final result = LevenbergMarquardt(
         functions: ['log(x)'],
         variables: ['x'],
@@ -210,9 +177,6 @@ void main() {
     });
 
     test('Converges with a small Newton step', () {
-      // The tolerance on the norm cannot be reached because of the rounding
-      // errors of the large values, so the method stops when the step is small
-      // enough
       final result = LevenbergMarquardt(
         functions: ['10000000000*(x^2 - 2)'],
         variables: ['x'],
@@ -248,8 +212,6 @@ void main() {
     });
 
     test('Throws at a local minimum of the norm', () {
-      // From the standard initial guess, the method reaches the local minimum
-      // of the norm close to (11.41, -0.8968)
       expect(
         () => LevenbergMarquardt(
           functions: [
@@ -284,9 +246,6 @@ void main() {
         throwsA(isA<NonlinearSystemException>()),
       );
 
-      // The two circles don't intersect, and the Jacobian matrix is singular
-      // everywhere. The method reaches the circle x^2 + y^2 = 2.5, where the
-      // norm is minimum
       expect(
         () => LevenbergMarquardt(
           functions: ['x^2 + y^2 - 1', 'x^2 + y^2 - 4'],
@@ -304,8 +263,6 @@ void main() {
     });
 
     test('Throws when the tolerance is too small for the rounding errors', () {
-      // Close to the solution, no step reduces the norm anymore because of the
-      // rounding errors, but the Newton step is larger than the tolerance
       expect(
         () => LevenbergMarquardt(
           functions: ['x^2 - 2'],

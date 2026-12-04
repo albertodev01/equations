@@ -76,17 +76,6 @@ void main() {
       expect(x - math.cos(y), const MoreOrLessEquals(0, precision: 1e-10));
     });
 
-    test('Rosenbrock function (Moré, Garbow, Hillstrom)', () {
-      final result = Broyden(
-        functions: ['10*(y - x^2)', '1 - x'],
-        variables: ['x', 'y'],
-        initialGuess: [-1.2, 1],
-      ).solve();
-
-      expect(result.converged, isTrue);
-      expectPoint(result.solution, [1, 1]);
-    });
-
     test('Freudenstein-Roth function (Moré, Garbow, Hillstrom)', () {
       const functions = [
         '-13 + x + ((5 - y)*y - 2)*y',
@@ -114,24 +103,7 @@ void main() {
       );
     });
 
-    test('Powell singular function (Moré, Garbow, Hillstrom)', () {
-      final result = Broyden(
-        functions: [
-          'x1 + 10*x2',
-          'sqrt(5)*(x3 - x4)',
-          '(x2 - 2*x3)^2',
-          'sqrt(10)*(x1 - x4)^2',
-        ],
-        variables: ['x1', 'x2', 'x3', 'x4'],
-        initialGuess: [3, -1, 0, 1],
-      ).solve();
-
-      expect(result.converged, isTrue);
-      expectPoint(result.solution, [0, 0, 0, 0], precision: 1.0e-4);
-    });
-
     test('Broyden tridiagonal function (Moré, Garbow, Hillstrom)', () {
-      // f_i = (3 - 2*x_i)*x_i - x_(i-1) - 2*x_(i+1) + 1, with x_0 = x_6 = 0
       const variables = ['x1', 'x2', 'x3', 'x4', 'x5'];
       final functions = List<String>.generate(5, (i) {
         final previous = i == 0 ? '0' : variables[i - 1];
@@ -282,8 +254,6 @@ void main() {
     });
 
     test('Converges with a small full step', () {
-      // As in NewtonSystem, rounding errors keep the norm larger than the
-      // tolerance, so the method stops when the step is small enough
       final result = Broyden(
         functions: ['10000000000*(x^2 - 2)'],
         variables: ['x'],

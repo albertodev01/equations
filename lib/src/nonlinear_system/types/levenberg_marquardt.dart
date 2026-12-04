@@ -95,17 +95,9 @@ final class LevenbergMarquardt extends NonLinearSystem {
           (i) => data[i * size + j] * values[i],
         ).fold(0, (sum, value) => sum + value),
       );
-      final normal = List<double>.generate(size * size, (k) {
-        final (row, column) = (k ~/ size, k % size);
-
-        return List<double>.generate(
-          size,
-          (i) => data[i * size + row] * data[i * size + column],
-        ).fold(0, (sum, value) => sum + value);
-      });
 
       if (damping < 0) {
-        damping = _initialDamping(normal, size);
+        damping = _initialDamping(data, size);
       }
 
       final threshold =
@@ -113,15 +105,13 @@ final class LevenbergMarquardt extends NonLinearSystem {
 
       ({List<double> point, List<double> values})? step;
       while (step == null) {
-        final direction = _dampedDirection(normal, gradient, damping, size);
+        final direction =
+            NonLinearSystemUtils.euclideanNorm(gradient) / damping <= threshold
+            ? null
+            : _dampedDirection(data, values, damping, size);
 
-        if (direction == null) {
-          damping = damping > 0 ? damping * growth : _initialDampingScale;
-          growth *= 2;
-          continue;
-        }
-
-        if (NonLinearSystemUtils.euclideanNorm(direction) <= threshold) {
+        if (direction == null ||
+            NonLinearSystemUtils.euclideanNorm(direction) <= threshold) {
           final newton = _smallNewtonStep(
             jacobian: jacobian,
             values: values,
@@ -163,7 +153,7 @@ final class LevenbergMarquardt extends NonLinearSystem {
           damping *= math.max(1 / 3, 1 - cube);
           growth = 2;
         } else {
-          damping *= growth;
+          damping = math.max(damping * growth, double.minPositive);
           growth *= 2;
         }
       }
@@ -194,46 +184,74 @@ final class LevenbergMarquardt extends NonLinearSystem {
   }
 
   /// Returns the initial damping factor, which is proportional to the largest
-  /// item on the diagonal of [normal] (or `1e-3` when the diagonal is zero).
-  static double _initialDamping(List<double> normal, int size) {
+  /// item on the diagonal of `J^T * J` (or `1e-3` when the diagonal is zero),
+  /// where `J` is the [jacobian] matrix given as flattened data. The i-th item
+  /// on the diagonal is the squared norm of the i-th column of `J`.
+  static double _initialDamping(List<double> jacobian, int size) {
     final largest = List<double>.generate(
       size,
-      (i) => normal[i * size + i],
+      (column) => List<double>.generate(
+        size,
+        (row) => jacobian[row * size + column],
+      ).fold<double>(0, (sum, value) => sum + value * value),
     ).reduce(math.max);
 
     return _initialDampingScale * (largest > 0 ? largest : 1);
   }
 
-  /// Solves `(normal + damping * I) * d = -gradient` and returns `d`, or `null`
-  /// when the matrix is numerically singular or `d` is not finite.
-  static List<double>? _dampedDirection(
-    List<double> normal,
-    List<double> gradient,
+  /// Returns the solution `d` of `(J^T * J + mu * I) * d = -J^T * F`, where
+  /// `J` is the [jacobian] matrix given as flattened data, `F` is [values] and
+  /// `mu` is [damping]. The solution minimizes
+  /// `||J * d + F||^2 + mu * ||d||^2`, so it's also the least squares solution
+  /// of
+  ///
+  /// ```none
+  /// |      J       |       | -F |
+  /// | sqrt(mu) * I | * d = |  0 |
+  /// ```
+  ///
+  /// which is computed with the QR decomposition `Q * R` of the matrix on the
+  /// left: `d` is the solution of `R * d = Q^T * (-F, 0)`. The condition number
+  /// of this problem is the one of `J`, while the one of `J^T * J` is its
+  /// square.
+  static List<double> _dampedDirection(
+    List<double> jacobian,
+    List<double> values,
     double damping,
     int size,
   ) {
-    List<double>? direction;
-    try {
-      direction = LUSolver(
-        matrix: RealMatrix.fromFlattenedData(
-          rows: size,
-          columns: size,
-          data: List<double>.generate(
-            size * size,
-            (k) => k ~/ size == k % size ? normal[k] + damping : normal[k],
-          ),
-        ),
-        knownValues: gradient.map((value) => -value).toList(),
-      ).solve();
-    } on SystemSolverException {
-      // The matrix is singular or nearly singular
+    final root = math.sqrt(damping);
+    final [q, r] = RealMatrix.fromFlattenedData(
+      rows: 2 * size,
+      columns: size,
+      data: List<double>.generate(2 * size * size, (k) {
+        if (k < size * size) {
+          return jacobian[k];
+        }
+
+        return (k - size * size) ~/ size == k % size ? root : 0;
+      }),
+    ).qrDecomposition();
+
+    final rhs = List<double>.generate(
+      size,
+      (j) => List<double>.generate(
+        size,
+        (i) => -q(i, j) * values[i],
+      ).fold<double>(0, (sum, value) => sum + value),
+    );
+
+    // R is upper triangular, so R * d = rhs is solved by back substitution
+    final direction = List<double>.filled(size, 0);
+    for (var i = size - 1; i >= 0; i--) {
+      var sum = rhs[i];
+      for (var j = i + 1; j < size; j++) {
+        sum -= r(i, j) * direction[j];
+      }
+      direction[i] = sum / r(i, i);
     }
 
-    if (direction != null && direction.every((value) => value.isFinite)) {
-      return direction;
-    }
-
-    return damping.isFinite ? null : List<double>.filled(size, 0);
+    return direction;
   }
 
   /// Called when the damped step is too small to reduce `||F||`: returns the

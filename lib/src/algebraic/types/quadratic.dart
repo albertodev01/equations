@@ -83,7 +83,11 @@ final class Quadratic extends Algebraic {
     // The roots are x = -h +/- s, where h = b/2a and s = sqrt(h^2 - c/a).
     final h = b / (const Complex.fromReal(2) * a);
     final product = c / a;
-    final s = (h * h - product).sqrt();
+
+    final m = AlgebraicUtils.powerOfTwo(max(h.abs(), sqrt(product.abs())));
+    final scaledH = h / Complex.fromReal(m);
+    final v = product / Complex.fromReal(m) / Complex.fromReal(m);
+    final s = (scaledH * scaledH - v).sqrt() * Complex.fromReal(m);
 
     final sameDirection = h.real * s.real + h.imaginary * s.imaginary >= 0;
     final largest = sameDirection ? -h - s : -h + s;

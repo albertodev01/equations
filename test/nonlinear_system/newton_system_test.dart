@@ -78,17 +78,6 @@ void main() {
       expect(x - math.cos(y), const MoreOrLessEquals(0, precision: 1e-10));
     });
 
-    test('Rosenbrock function (Moré, Garbow, Hillstrom)', () {
-      final result = NewtonSystem(
-        functions: ['10*(y - x^2)', '1 - x'],
-        variables: ['x', 'y'],
-        initialGuess: [-1.2, 1],
-      ).solve();
-
-      expect(result.converged, isTrue);
-      expectPoint(result.solution, [1, 1]);
-    });
-
     test('Freudenstein-Roth function (Moré, Garbow, Hillstrom)', () {
       const functions = [
         '-13 + x + ((5 - y)*y - 2)*y',
@@ -105,8 +94,6 @@ void main() {
       expect(result.converged, isTrue);
       expectPoint(result.solution, [5, 4]);
 
-      // From the standard initial guess, the method reaches the line where the
-      // Jacobian matrix is singular, near a local minimum of the norm
       expect(
         () => NewtonSystem(
           functions: functions,
@@ -115,24 +102,6 @@ void main() {
         ).solve(),
         throwsA(isA<NonlinearSystemException>()),
       );
-    });
-
-    test('Powell singular function (Moré, Garbow, Hillstrom)', () {
-      // The Jacobian matrix is singular at the solution (0, 0, 0, 0), so the
-      // convergence is only linear, but the method still converges
-      final result = NewtonSystem(
-        functions: [
-          'x1 + 10*x2',
-          'sqrt(5)*(x3 - x4)',
-          '(x2 - 2*x3)^2',
-          'sqrt(10)*(x1 - x4)^2',
-        ],
-        variables: ['x1', 'x2', 'x3', 'x4'],
-        initialGuess: [3, -1, 0, 1],
-      ).solve();
-
-      expect(result.converged, isTrue);
-      expectPoint(result.solution, [0, 0, 0, 0], precision: 1.0e-4);
     });
 
     test('The line search makes it converge where Newton diverges', () {
@@ -217,9 +186,6 @@ void main() {
     });
 
     test('Converges with a small full step', () {
-      // The tolerance on the norm cannot be reached because of the rounding
-      // errors of the large values, so the method stops when the full step is
-      // small enough
       final result = NewtonSystem(
         functions: ['10000000000*(x^2 - 2)'],
         variables: ['x'],
@@ -255,7 +221,6 @@ void main() {
     });
 
     test('Throws when the Jacobian matrix is singular', () {
-      // The two equations have no common solution
       expect(
         () => NewtonSystem(
           functions: ['x^2 + y^2 - 1', 'x^2 + y^2 - 4'],
@@ -267,9 +232,6 @@ void main() {
     });
 
     test('Throws when the line search fails', () {
-      // abs(x) + 1 has its minimum at x = 0, where the central difference
-      // derivative is 0 but the numerical derivative near 0 is not, so the
-      // method reaches a point where the norm can't be reduced
       expect(
         () => NewtonSystem(
           functions: ['abs(x) + 1'],

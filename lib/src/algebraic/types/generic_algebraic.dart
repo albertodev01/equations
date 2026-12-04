@@ -22,6 +22,10 @@ part of '../algebraic.dart';
 /// The method converges for almost all starting points in practice, but
 /// convergence is not guaranteed in general. If the roots don't converge
 /// within [maxSteps] iterations, the current approximations are returned.
+///
+/// When the last `k` coefficients are zero, zero is a root of multiplicity
+/// `k`. These roots are returned exactly, and the method only approximates
+/// the other ones.
 /// {@endtemplate}
 ///
 /// {@template generic_algebraic_example}
@@ -93,13 +97,18 @@ final class GenericAlgebraic extends Algebraic {
   ///
   /// When this list is empty (the default), the starting points are generated
   /// automatically. Otherwise, it must contain exactly [degree] values or
-  /// [solutions] throws an [AlgebraicException].
+  /// [solutions] throws an [AlgebraicException]. When zero is a root of
+  /// multiplicity `k` (because the last `k` coefficients are zero), the `k`
+  /// values with the smallest magnitude are not used.
   final List<Complex> initialGuess;
 
   /// The relative tolerance used to stop the iteration.
   ///
   /// The iteration stops when, for every root `z`, the size of the last
-  /// correction is at most `precision * max(1, |z|)`.
+  /// correction is at most `precision * |z|`. A root also stops moving when
+  /// the value of the polynomial is as small as the rounding errors of its
+  /// evaluation, because it can't be computed more accurately (this happens,
+  /// for example, with multiple roots).
   final double precision;
 
   /// The maximum number of iterations.
@@ -238,64 +247,45 @@ final class GenericAlgebraic extends Algebraic {
       );
     }
 
-    // The constructor guarantees that the leading coefficient is not zero.
+    // Zero is a root of multiplicity 'zeroRoots', which is removed from the
+    // polynomial. The constructor guarantees that the leading coefficient is
+    // not zero, so at least one coefficient is left.
+    final zeroRoots = coefficients.reversed.takeWhile((c) => c.isZero).length;
+    final reduced = coefficients.sublist(0, coefficients.length - zeroRoots);
+    final m = n - zeroRoots;
     final leadingCoefficient = coefficients.first;
 
-    var roots = initialGuess.isNotEmpty
-        ? List<Complex>.of(initialGuess, growable: false)
-        : _startingPoints(
-            coefficients
-                .map((c) => c / leadingCoefficient)
-                .toList(growable: false),
+    final roots = m == 0
+        ? const <Complex>[]
+        : AlgebraicUtils.durandKerner(
+            reduced,
+            initialGuess.isNotEmpty
+                ? (List<Complex>.of(initialGuess)
+                        ..sort((a, b) => b.abs().compareTo(a.abs())))
+                      .take(m)
+                      .toList(growable: false)
+                : _startingPoints(
+                    reduced
+                        .map((c) => c / leadingCoefficient)
+                        .toList(growable: false),
+                  ),
+            precision: precision,
+            maxSteps: maxSteps,
+            minGuessDistance: minGuessDistance,
           );
 
-    // Durand-Kerner iteration:
-    //
-    //   z_i <- z_i - P(z_i) / (a_0 * prod_{j != i} (z_i - z_j))
-    //
-    // where a_0 is the leading coefficient.
-    var converged = false;
-    for (var step = 0; step < maxSteps && !converged; ++step) {
-      converged = true;
-      final newRoots = List<Complex>.of(roots, growable: false);
-
-      for (var i = 0; i < n; ++i) {
-        final z = roots[i];
-
-        var denominator = const Complex.fromReal(1);
-        for (var j = 0; j < n; ++j) {
-          if (j != i) {
-            denominator *= z - roots[j];
-          }
-        }
-
-        if (denominator.isZero || !_isFinite(denominator)) {
-          newRoots[i] =
-              z +
-              Complex.fromPolar(
-                r: minGuessDistance * max(1.0, z.abs()),
-                theta: i + 1.0,
-              );
-          converged = false;
-          continue;
-        }
-
-        final correction = evaluateOn(z) / (leadingCoefficient * denominator);
-        newRoots[i] = z - correction;
-
-        if (correction.abs() > precision * max(1.0, z.abs())) {
-          converged = false;
-        }
-      }
-
-      roots = newRoots;
-    }
-
     // Sort the roots so that the output order doesn't depend on the order of
-    // the starting points.
-    return roots.toList()..sort((a, b) {
-      final byReal = a.real.compareTo(b.real);
-      return byReal != 0 ? byReal : a.imaginary.compareTo(b.imaginary);
+    // the starting points. Real parts that only differ by rounding errors (as
+    // in a pair of complex conjugate roots) are considered equal.
+    return [
+      ...roots,
+      ...List<Complex>.filled(zeroRoots, const Complex.zero()),
+    ]..sort((a, b) {
+      final tolerance = 8 * AlgebraicUtils.epsilon * max(a.abs(), b.abs());
+      if ((a.real - b.real).abs() > tolerance) {
+        return a.real.compareTo(b.real);
+      }
+      return a.imaginary.compareTo(b.imaginary);
     });
   }
 
@@ -338,10 +328,6 @@ final class GenericAlgebraic extends Algebraic {
       return center + polar;
     }, growable: false);
   }
-
-  /// Returns `true` if both parts of [value] are finite.
-  static bool _isFinite(Complex value) =>
-      value.real.isFinite && value.imaginary.isFinite;
 
   /// Returns the coefficients of the derivative of a given polynomial.
   List<Complex> _derivativeOf() {
