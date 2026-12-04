@@ -251,9 +251,9 @@ abstract base class OdeSolver {
 
     if (other is OdeSolver) {
       return runtimeType == other.runtimeType &&
-          sameItems(equations, other.equations) &&
-          sameItems(variables, other.variables) &&
-          sameItems(initialValues, other.initialValues) &&
+          NonLinearSystemUtils.sameItems(equations, other.equations) &&
+          NonLinearSystemUtils.sameItems(variables, other.variables) &&
+          NonLinearSystemUtils.sameItems(initialValues, other.initialValues) &&
           start == other.start &&
           end == other.end &&
           timeVariable == other.timeVariable;

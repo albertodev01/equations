@@ -46,7 +46,6 @@ export 'src/nonlinear/types/secant.dart';
 export 'src/nonlinear/types/steffensen.dart';
 export 'src/nonlinear_system/nonlinear_system.dart';
 export 'src/nonlinear_system/types/broyden.dart';
-export 'src/nonlinear_system/types/newton_system.dart';
 export 'src/nonlinear_system/types/levenberg_marquardt.dart';
 export 'src/nonlinear_system/types/newton_system.dart';
 export 'src/ode/ode_solver.dart';
