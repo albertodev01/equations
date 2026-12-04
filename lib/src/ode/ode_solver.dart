@@ -49,8 +49,7 @@ typedef OdeResult = ({
 /// );
 ///
 /// final (:times, :values, evaluations: _) = solver.solve();
-/// // About [1.0], since the exact solution is y = x^2
-/// print(values.last);
+/// print(values.last); // [1.0], the exact solution is y = x^2
 /// ```
 ///
 /// ## A system of equations
@@ -116,6 +115,20 @@ typedef OdeResult = ({
 ///
 /// The solution is computed from [start] to [end]. When [end] is smaller than
 /// [start], the equations are integrated backwards in time.
+///
+/// ## Available solvers
+///
+/// The [FixedStepOdeSolver] types divide the interval into steps of the same
+/// size, chosen by the user:
+///
+/// - [ExplicitEuler]: Euler's method, of order 1. It's simple but it needs
+///   many steps to be accurate;
+/// - [Heun]: Heun's method, of order 2;
+/// - [MidpointMethod]: the explicit midpoint method, of order 2;
+/// - [RungeKutta4]: the classic Runge-Kutta method, of order 4. It's the most
+///   common choice among fixed-step methods.
+///
+/// All these methods are explicit, so they're meant for non-stiff equations.
 /// {@endtemplate}
 abstract base class OdeSolver {
   /// {@macro ode_solver}
