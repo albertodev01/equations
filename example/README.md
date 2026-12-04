@@ -5,6 +5,7 @@ Here is a quick overview of the main features of the `equations` package. For mo
  - [Algebraic equations](https://github.com/albertodev01/equations/wiki/Algebraic-equations), for solving polynomial equations
  - [Nonlinear equations](https://github.com/albertodev01/equations/wiki/Nonlinear-equations), for solving nonlinear equations
  - [Systems of equations](https://github.com/albertodev01/equations/wiki/Systems-of-equations), for solving systems of linear equations
+ - [Systems of nonlinear equations](https://github.com/albertodev01/equations/wiki/Systems-of-nonlinear-equations), for solving systems of linear equations
  - [Utilities](https://github.com/albertodev01/equations/wiki/Utilities), for working with matrices, evaluating integrals, interpolating data, and more
 
 Everything is exported by a single library:
@@ -39,7 +40,7 @@ final solutions = equation.solutions();
 
 // -1.0447245173314326 + 1.779297792074603i
 // 0.3113353509227148 - 2.7574534545940717i
-// 0.7333891664087178 + 0.978155662519469i
+// 0.7333891664087181 + 0.9781556625194694i
 solutions.forEach(print);
 ```
 
@@ -173,9 +174,10 @@ print(sor.computeResidualNorm(result)); // 3.4011845726858726e-11
 Systems of `n` nonlinear equations in `n` unknowns are subtypes of `NonLinearSystem`. Write each equation as a function that must be zero, so that the system is `F(x) = 0`, and give the names of the variables and an initial guess (one value per variable, in the same order). The available solvers are:
 
  - `NewtonSystem`, which evaluates the Jacobian matrix on each step and converges quadratically close to a solution;
- - `Broyden`, a quasi-Newton method that updates an approximation of the Jacobian matrix instead of evaluating it. Its steps are cheaper, but it needs more of them.
+ - `Broyden`, a quasi-Newton method that updates an approximation of the Jacobian matrix instead of evaluating it. Its steps are cheaper, but it needs more of them;
+ - `LevenbergMarquardt`, which minimizes `||F(x)||^2` with a damping factor that moves each step between the Newton direction and the steepest descent direction. It is the most robust of the three: it also works where the Jacobian matrix is singular, and when it fails it's because it reached a local minimum of `||F(x)||` that is not a solution.
 
-Both solvers use a line search, so they also converge from many initial guesses where the plain Newton's method diverges. The Jacobian matrix is approximated numerically, so you don't have to compute any derivative.
+`NewtonSystem` and `Broyden` use a line search, so they also converge from many initial guesses where the plain Newton's method diverges. The Jacobian matrix is approximated numerically, so you don't have to compute any derivative.
 
 ```dart
 // x^2 + y^2 + z^2 = 14
@@ -200,6 +202,20 @@ final broyden = Broyden(
 );
 
 print(broyden.solve().solution); // [0.9999999999999999, 2.0, 3.0]
+```
+
+Use `LevenbergMarquardt` when `NewtonSystem` fails because the Jacobian matrix is singular. For example, the Jacobian matrix of this system is singular at the initial guess, so Newton's method can't compute the first step:
+
+```dart
+// x^2 = y
+// x + y = 2
+final levenbergMarquardt = LevenbergMarquardt(
+  functions: ['x^2 - y', 'x + y - 2'],
+  variables: ['x', 'y'],
+  initialGuess: [-0.5, 0],
+);
+
+print(levenbergMarquardt.solve().solution); // [0.9999999999999689, 0.9999999999998973]
 ```
 
 A nonlinear system can have more than one solution, and the solvers return the one they reach from the initial guess. The system above has four real solutions, so a different initial guess can give a different one:
@@ -243,7 +259,6 @@ The functions are parsed by `MultiExpressionParser`, which has the same syntax a
 
 ```dart
 final parser = MultiExpressionParser(variables: ['x', 'y']);
-
 print(parser.evaluateOn('x^2 + 3*y', [2, 1])); // 7.0
 ```
 

@@ -1458,6 +1458,15 @@ void main() {
       );
     });
 
+    test('eigenvalues of the zero matrix', () {
+      final matrix = ComplexMatrix(rows: 4, columns: 4);
+
+      expect(
+        matrix.eigenvalues(),
+        equals(List<Complex>.filled(4, const Complex.zero())),
+      );
+    });
+
     test('minors', () {
       final source = [
         ComplexMatrix.fromData(

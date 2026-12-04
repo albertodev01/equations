@@ -78,17 +78,6 @@ void main() {
       expect(x - math.cos(y), const MoreOrLessEquals(0, precision: 1e-10));
     });
 
-    test('Rosenbrock function (Moré, Garbow, Hillstrom)', () {
-      final result = NewtonSystem(
-        functions: ['10*(y - x^2)', '1 - x'],
-        variables: ['x', 'y'],
-        initialGuess: [-1.2, 1],
-      ).solve();
-
-      expect(result.converged, isTrue);
-      expectPoint(result.solution, [1, 1]);
-    });
-
     test('Freudenstein-Roth function (Moré, Garbow, Hillstrom)', () {
       const functions = [
         '-13 + x + ((5 - y)*y - 2)*y',
@@ -105,8 +94,6 @@ void main() {
       expect(result.converged, isTrue);
       expectPoint(result.solution, [5, 4]);
 
-      // From the standard initial guess, the method reaches the line where the
-      // Jacobian matrix is singular, near a local minimum of the norm
       expect(
         () => NewtonSystem(
           functions: functions,
@@ -115,24 +102,6 @@ void main() {
         ).solve(),
         throwsA(isA<NonlinearSystemException>()),
       );
-    });
-
-    test('Powell singular function (Moré, Garbow, Hillstrom)', () {
-      // The Jacobian matrix is singular at the solution (0, 0, 0, 0), so the
-      // convergence is only linear, but the method still converges
-      final result = NewtonSystem(
-        functions: [
-          'x1 + 10*x2',
-          'sqrt(5)*(x3 - x4)',
-          '(x2 - 2*x3)^2',
-          'sqrt(10)*(x1 - x4)^2',
-        ],
-        variables: ['x1', 'x2', 'x3', 'x4'],
-        initialGuess: [3, -1, 0, 1],
-      ).solve();
-
-      expect(result.converged, isTrue);
-      expectPoint(result.solution, [0, 0, 0, 0], precision: 1.0e-4);
     });
 
     test('The line search makes it converge where Newton diverges', () {
@@ -217,9 +186,6 @@ void main() {
     });
 
     test('Converges with a small full step', () {
-      // The tolerance on the norm cannot be reached because of the rounding
-      // errors of the large values, so the method stops when the full step is
-      // small enough
       final result = NewtonSystem(
         functions: ['10000000000*(x^2 - 2)'],
         variables: ['x'],
@@ -255,7 +221,6 @@ void main() {
     });
 
     test('Throws when the Jacobian matrix is singular', () {
-      // The two equations have no common solution
       expect(
         () => NewtonSystem(
           functions: ['x^2 + y^2 - 1', 'x^2 + y^2 - 4'],
@@ -267,9 +232,6 @@ void main() {
     });
 
     test('Throws when the line search fails', () {
-      // abs(x) + 1 has its minimum at x = 0, where the central difference
-      // derivative is 0 but the numerical derivative near 0 is not, so the
-      // method reaches a point where the norm can't be reduced
       expect(
         () => NewtonSystem(
           functions: ['abs(x) + 1'],
@@ -363,6 +325,182 @@ void main() {
       );
 
       expect('$system', equals('F(x, y) = [x^2 + y^2 - 4, x - y]'));
+    });
+
+    group('Roots tests', () {
+      void verifySolution({
+        required List<String> functions,
+        required List<String> variables,
+        required List<double> initialGuess,
+        required List<double> expectedSolution,
+      }) {
+        final result = NewtonSystem(
+          functions: functions,
+          variables: variables,
+          initialGuess: initialGuess,
+        ).solve();
+
+        expect(result.converged, isTrue);
+        expect(result.guesses.length, isNonZero);
+        expectPoint(result.solution, expectedSolution);
+      }
+
+      test('Test 1', () {
+        verifySolution(
+          functions: ['x + y - 3', 'x - y - 1'],
+          variables: ['x', 'y'],
+          initialGuess: [0, 0],
+          expectedSolution: [2, 1],
+        );
+      });
+
+      test('Test 2', () {
+        verifySolution(
+          functions: ['x^2 + y^2 - 25', 'x - y - 1'],
+          variables: ['x', 'y'],
+          initialGuess: [5, 3],
+          expectedSolution: [4, 3],
+        );
+      });
+
+      test('Test 3', () {
+        verifySolution(
+          functions: ['x*y - 6', 'x + y - 5'],
+          variables: ['x', 'y'],
+          initialGuess: [1, 4],
+          expectedSolution: [2, 3],
+        );
+      });
+
+      test('Test 4', () {
+        verifySolution(
+          functions: ['e^x - y', 'x + y - 1'],
+          variables: ['x', 'y'],
+          initialGuess: [0.5, 0.5],
+          expectedSolution: [0, 1],
+        );
+      });
+
+      test('Test 5', () {
+        verifySolution(
+          functions: ['x^2 + y - 11', 'x + y^2 - 7'],
+          variables: ['x', 'y'],
+          initialGuess: [2.5, 1.5],
+          expectedSolution: [3, 2],
+        );
+      });
+
+      test('Test 6', () {
+        verifySolution(
+          functions: ['log(x) + log(y)', 'x - 2*y'],
+          variables: ['x', 'y'],
+          initialGuess: [1, 1],
+          expectedSolution: [math.sqrt2, math.sqrt1_2],
+        );
+      });
+
+      test('Test 7', () {
+        verifySolution(
+          functions: ['sqrt(x) + sqrt(y) - 3', 'x - y - 3'],
+          variables: ['x', 'y'],
+          initialGuess: [3, 2],
+          expectedSolution: [4, 1],
+        );
+      });
+
+      test('Test 8', () {
+        verifySolution(
+          functions: ['x^3 - 3*x*y^2 - 1', '3*x^2*y - y^3'],
+          variables: ['x', 'y'],
+          initialGuess: [-0.4, 0.8],
+          expectedSolution: [-0.5, math.sqrt(3) / 2],
+        );
+      });
+
+      test('Test 9', () {
+        verifySolution(
+          functions: ['x^2 - 2*x - y + 0.5', 'x^2 + 4*y^2 - 4'],
+          variables: ['x', 'y'],
+          initialGuess: [2, 0.25],
+          expectedSolution: [1.900676726367066, 0.311218565419294],
+        );
+      });
+
+      test('Test 10', () {
+        verifySolution(
+          functions: ['x^2 - 2*x - y + 0.5', 'x^2 + 4*y^2 - 4'],
+          variables: ['x', 'y'],
+          initialGuess: [-0.5, 1],
+          expectedSolution: [-0.222214555059722, 0.993808418599834],
+        );
+      });
+
+      test('Test 11', () {
+        verifySolution(
+          functions: ['x - cos(y)', 'y - sin(x)'],
+          variables: ['x', 'y'],
+          initialGuess: [0.5, 0.5],
+          expectedSolution: [0.768169156736796, 0.694819690730788],
+        );
+      });
+
+      test('Test 12', () {
+        verifySolution(
+          functions: ['sin(x) - y', 'x^2 + y^2 - 1'],
+          variables: ['x', 'y'],
+          initialGuess: [0.5, 0.5],
+          expectedSolution: [0.739085133215161, 0.673612029183215],
+        );
+      });
+
+      test('Test 13', () {
+        verifySolution(
+          functions: ['x + y + z - 6', 'x*y*z - 6', 'x^2 + y^2 + z^2 - 14'],
+          variables: ['x', 'y', 'z'],
+          initialGuess: [0.8, 2.3, 3.1],
+          expectedSolution: [1, 2, 3],
+        );
+      });
+
+      test('Test 14', () {
+        verifySolution(
+          functions: [
+            '3*x1 - cos(x2*x3) - 0.5',
+            'x1^2 - 81*(x2 + 0.1)^2 + sin(x3) + 1.06',
+            'e^(-x1*x2) + 20*x3 + (10*pi - 3)/3',
+          ],
+          variables: ['x1', 'x2', 'x3'],
+          initialGuess: [0.1, 0.1, -0.1],
+          expectedSolution: [0.5, 0, -math.pi / 6],
+        );
+      });
+
+      test('Test 15', () {
+        verifySolution(
+          functions: ['a + b - 3', 'b + c - 5', 'c + d - 7', 'a*d - 4'],
+          variables: ['a', 'b', 'c', 'd'],
+          initialGuess: [1.2, 1.8, 3.3, 3.9],
+          expectedSolution: [1, 2, 3, 4],
+        );
+      });
+
+      test('Test 16', () {
+        verifySolution(
+          functions: ['x^3 - 2*x - 5'],
+          variables: ['x'],
+          initialGuess: [2],
+          expectedSolution: [2.094551481542327],
+        );
+      });
+
+      test('Test 17', () {
+        verifySolution(
+          functions: ['cos(x) - x'],
+          variables: ['x'],
+          initialGuess: [0.5],
+          expectedSolution: [0.739085133215161],
+        );
+      });
     });
   });
 

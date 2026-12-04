@@ -483,25 +483,38 @@ base class ComplexMatrix extends Matrix<Complex> {
       return Quadratic(b: -trace(), c: determinant());
     }
 
-    // For 3x3 matrices and bigger, Faddeev-LeVerrier algorithm
-    var supportMatrix = this;
-    var oldTrace = supportMatrix.trace();
-    final coefficients = <Complex>[const Complex.fromReal(1), -oldTrace];
+    // For 3x3 matrices and bigger, La Budde's method on the Hessenberg form
+    final h = EigendecompositionComplex(matrix: this).hessenbergForm();
+    final n = rowCount;
+    final p = <List<Complex>>[
+      [const Complex.fromReal(1)],
+    ];
 
-    for (var i = 1; i < rowCount; ++i) {
-      final diagonal = ComplexMatrix.diagonal(
-        rows: rowCount,
-        columns: columnCount,
-        diagonalValue: Complex.fromReal(1 / i) * oldTrace,
-      );
+    for (var i = 0; i < n; i++) {
+      // (x - h(i, i)) * p[i]
+      final next = List<Complex>.filled(i + 2, const Complex.zero());
+      for (var k = 0; k <= i; k++) {
+        next[k] += p[i][k];
+        next[k + 1] -= h[i][i] * p[i][k];
+      }
 
-      supportMatrix = this * (supportMatrix - diagonal);
-      oldTrace = supportMatrix.trace();
+      // Minus h(i - m, i) times the product of the m subdiagonal items above
+      // row i times p[i - m], for m = 1, ..., i
+      var product = const Complex.fromReal(1);
+      for (var m = 1; m <= i; m++) {
+        product *= h[i - m + 1][i - m];
+        final factor = product * h[i - m][i];
+        final previous = p[i - m];
+        final offset = next.length - previous.length;
+        for (var k = 0; k < previous.length; k++) {
+          next[offset + k] -= factor * previous[k];
+        }
+      }
 
-      coefficients.add(Complex.fromReal(-1 / (i + 1)) * oldTrace);
+      p.add(next);
     }
 
-    return Algebraic.from(coefficients);
+    return Algebraic.from(p[n]);
   }
 
   @override
@@ -509,18 +522,10 @@ base class ComplexMatrix extends Matrix<Complex> {
     if (!isSquareMatrix) {
       throw _notSquareError;
     }
-    if (rowCount == 1 || rowCount == 2) {
+    if (rowCount <= 2) {
       return characteristicPolynomial().solutions();
     }
-
-    // For 3x3 matrices and bigger, use the "eigendecomposition" algorithm.
-    final eigenDecomposition = EigendecompositionComplex(matrix: this);
-    final decomposition = eigenDecomposition.decompose()[1];
-
-    return List<Complex>.generate(
-      decomposition.rowCount,
-      (i) => decomposition(i, i),
-    );
+    return EigendecompositionComplex(matrix: this).eigenvalues();
   }
 
   @override

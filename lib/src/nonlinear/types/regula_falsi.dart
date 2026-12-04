@@ -27,9 +27,6 @@ import 'package:equations/src/nonlinear/utils/nonlinear_utils.dart';
 ///     variant: when the same endpoint is kept for two steps in a row, its
 ///     function value is halved in the formula. This moves the next point
 ///     towards the root and makes the convergence superlinear (about 1.44).
-///
-///   - The algorithm stops when `|f(c)|` is smaller than or equal to
-///     [tolerance].
 /// {@endtemplate}
 final class RegulaFalsi extends NonLinear {
   /// {@macro regula_falsi}
@@ -100,8 +97,8 @@ final class RegulaFalsi extends NonLinear {
 
       guesses.add(c);
 
-      // Check if we've found the root or reached the desired tolerance
-      if (fc == 0 || fc.abs() <= tolerance) {
+      // The exact root has been found
+      if (fc == 0) {
         break;
       }
 
@@ -121,6 +118,10 @@ final class RegulaFalsi extends NonLinear {
           fb /= 2;
         }
         lastReplaced = -1;
+      }
+
+      if (NonLinearUtils.isNarrow(intervalA, intervalB, tolerance)) {
+        break;
       }
 
       ++n;

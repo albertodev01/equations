@@ -14,10 +14,11 @@ part of '../algebraic.dart';
 ///
 /// With complex coefficients, there is no such rule.
 ///
-/// The roots are computed with Cardano's formula, so they are subject to
-/// rounding errors. In particular, roots that are very close to each other are
-/// sensitive to small changes in the coefficients, and very large or very small
-/// coefficients may cause overflow or underflow.
+/// The roots are computed with Cardano's formula and then refined with a few
+/// steps of the Durand-Kerner method, because the formula alone loses accuracy
+/// when the roots have very different magnitudes. Roots that are very close to
+/// each other are still sensitive to small changes in the coefficients, so
+/// they can only be computed with a lower accuracy.
 ///
 /// Throws an [AlgebraicException] if [a] is zero, since the equation would not
 /// be cubic.
@@ -96,18 +97,29 @@ final class Cubic extends Algebraic {
 
   @override
   List<Complex> solutions() {
-    // Special case: c = d = 0, so ax^3 + bx^2 = x^2(ax + b) = 0
-    if (c.isZero && d.isZero) {
-      return [const Complex.zero(), const Complex.zero(), -b / a];
+    final s = AlgebraicUtils.rootScale([b / a, c / a, d / a]);
+    final coefficients = AlgebraicUtils.scaleCoefficients([a, b, c, d], s);
+    final [sa, sb, sc, sd] = coefficients;
+
+    final List<Complex> roots;
+    if (sc.isZero && sd.isZero) {
+      // Special case: c = d = 0, so ay^3 + by^2 = y^2(ay + b) = 0
+      roots = [const Complex.zero(), const Complex.zero(), -sb / sa];
+    } else if (sb.isZero && sc.isZero) {
+      // Special case: b = c = 0, so ay^3 + d = 0
+      roots = _solvePureCubic(sa, sd);
+    } else {
+      // General case using Cardano's formula
+      roots = _solveGeneralCubic(sa, sb, sc, sd);
     }
 
-    // Special case: b = c = 0, so ax^3 + d = 0
-    if (b.isZero && c.isZero) {
-      return _solvePureCubic();
-    }
-
-    // General case using Cardano's formula
-    return _solveGeneralCubic();
+    return AlgebraicUtils.durandKerner(
+      coefficients,
+      roots,
+      precision: 4 * AlgebraicUtils.epsilon,
+      maxSteps: _refinementSteps,
+      minGuessDistance: _minGuessDistance,
+    ).map((y) => y * Complex.fromReal(s)).toList(growable: false);
   }
 
   /// The primitive cube root of unity, _omega = e^(2*pi*i/3)_.
@@ -125,15 +137,29 @@ final class Cubic extends Algebraic {
   static bool _isNegligible(Complex value, double scale) =>
       value.abs() <= _relativeTolerance * scale;
 
+  /// The maximum number of Durand-Kerner steps used to refine the roots given
+  /// by the formula. The roots usually stop changing after 1 or 2 steps.
+  static const _refinementSteps = 10;
+
+  /// The distance used to separate two equal roots of the formula, which are
+  /// moved apart when they are not accurate.
+  static const _minGuessDistance = 1.0e-6;
+
   /// Solves _ax^3 + d = 0_, whose roots are the three cube roots of _-d/a_.
-  List<Complex> _solvePureCubic() {
+  static List<Complex> _solvePureCubic(Complex a, Complex d) {
     final root = (-d / a).nthRoot(3);
 
     return [root, root * _omega, root * _omegaSquared];
   }
 
-  /// Solves the general cubic equation using Cardano's formula.
-  List<Complex> _solveGeneralCubic() {
+  /// Solves the cubic equation _ax^3 + bx^2 + cx + d = 0_ using Cardano's
+  /// formula.
+  static List<Complex> _solveGeneralCubic(
+    Complex a,
+    Complex b,
+    Complex c,
+    Complex d,
+  ) {
     const three = Complex.fromReal(3);
     const nine = Complex.fromReal(9);
     const twentySeven = Complex.fromReal(27);
@@ -191,7 +217,7 @@ final class Cubic extends Algebraic {
 
   /// Computes Cardano's _C. The sign is chosen so that the radicand has the
   /// largest magnitude.
-  Complex _calculateC(Complex d1, Complex sqrtD) {
+  static Complex _calculateC(Complex d1, Complex sqrtD) {
     final sum = d1 + sqrtD;
     final diff = d1 - sqrtD;
     final radicand = sum.abs() > diff.abs() ? sum : diff;

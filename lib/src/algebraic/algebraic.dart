@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:equations/equations.dart';
+import 'package:equations/src/algebraic/utils/algebraic_utils.dart';
 
 part 'types/constant.dart';
 part 'types/cubic.dart';
