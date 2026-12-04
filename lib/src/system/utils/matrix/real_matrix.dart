@@ -458,23 +458,36 @@ base class RealMatrix extends Matrix<double> {
       return Quadratic.realEquation(b: -trace(), c: determinant());
     }
 
-    // For 3x3 matrices and bigger, Faddeev-LeVerrier algorithm
-    var supportMatrix = this;
-    var oldTrace = supportMatrix.trace();
-    final coefficients = <double>[1, -oldTrace];
+    // For 3x3 matrices and bigger, La Budde's method on the Hessenberg form
+    final h = EigendecompositionReal(matrix: this).hessenbergForm();
+    final n = rowCount;
+    final p = <List<double>>[
+      [1],
+    ];
 
-    for (var i = 1; i < rowCount; ++i) {
-      final diagonal = RealMatrix.diagonal(
-        rows: rowCount,
-        columns: columnCount,
-        diagonalValue: (1 / i) * oldTrace,
-      );
-      supportMatrix = this * (supportMatrix - diagonal);
-      oldTrace = supportMatrix.trace();
-      coefficients.add((-1 / (i + 1)) * oldTrace);
+    for (var i = 0; i < n; i++) {
+      // (x - h(i, i)) * p[i]
+      final next = List<double>.filled(i + 2, 0);
+      for (var k = 0; k <= i; k++) {
+        next[k] += p[i][k];
+        next[k + 1] -= h[i][i] * p[i][k];
+      }
+
+      var product = 1.0;
+      for (var m = 1; m <= i; m++) {
+        product *= h[i - m + 1][i - m];
+        final factor = product * h[i - m][i];
+        final previous = p[i - m];
+        final offset = next.length - previous.length;
+        for (var k = 0; k < previous.length; k++) {
+          next[offset + k] -= factor * previous[k];
+        }
+      }
+
+      p.add(next);
     }
 
-    return Algebraic.fromReal(coefficients);
+    return Algebraic.fromReal(p[n]);
   }
 
   @override
@@ -482,36 +495,10 @@ base class RealMatrix extends Matrix<double> {
     if (!isSquareMatrix) {
       throw _notSquareError;
     }
-
-    if (rowCount == 1 || rowCount == 2) {
+    if (rowCount <= 2) {
       return characteristicPolynomial().solutions();
     }
-
-    // For 3x3 matrices and bigger, use the "eigendecomposition" algorithm.
-    final eigenDecomposition = EigendecompositionReal(matrix: this);
-    final decomposition = eigenDecomposition.decompose()[1];
-    final eigenvalues = <Complex>[];
-
-    for (var i = 0; i < decomposition.rowCount; ++i) {
-      final real = decomposition(i, i);
-      if (i > 0 && i < (decomposition.rowCount - 1)) {
-        final pre = decomposition(i, i - 1);
-        final post = decomposition(i, i + 1);
-        if (pre == 0 && post == 0) {
-          eigenvalues.add(Complex.fromReal(real));
-        } else {
-          eigenvalues.add(Complex(real, pre == 0 ? post : pre));
-        }
-      } else {
-        if (i == 0) {
-          eigenvalues.add(Complex(real, decomposition(i, i + 1)));
-        } else {
-          eigenvalues.add(Complex(real, decomposition(i, i - 1)));
-        }
-      }
-    }
-
-    return eigenvalues;
+    return EigendecompositionReal(matrix: this).eigenvalues();
   }
 
   @override

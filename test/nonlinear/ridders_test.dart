@@ -160,6 +160,16 @@ void main() {
       );
     });
 
+    test('Does not stop where f(x) is small but far from the root', () {
+      final guesses = const Ridders(
+        function: 'x*e^(-1/x^2)',
+        a: -1,
+        b: 4,
+      ).solve().guesses;
+
+      expect(guesses.last.abs(), lessThan(0.037));
+    });
+
     group('Roots tests', () {
       void verifySolution(
         String equation,

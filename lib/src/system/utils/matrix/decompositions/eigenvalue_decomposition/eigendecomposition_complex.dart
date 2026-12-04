@@ -63,18 +63,7 @@ final class EigendecompositionComplex
 
   @override
   List<ComplexMatrix> decompose() {
-    if (!matrix.isSquareMatrix) {
-      throw const MatrixException('The matrix must be square.');
-    }
-
-    if (matrix.flattenData.any(
-      (value) => !value.real.isFinite || !value.imaginary.isFinite,
-    )) {
-      throw const MatrixException(
-        'The eigendecomposition cannot be computed on matrices with NaN or '
-        'infinite values.',
-      );
-    }
+    _validate();
 
     // Scaling the data so that the largest element has magnitude 1, which
     // avoids overflows and underflows in the intermediate computations. The
@@ -255,6 +244,80 @@ final class EigendecompositionComplex
     );
 
     return [V, _diagonal(order.map((i) => a[i][i]).toList()), inverseV];
+  }
+
+  /// Returns the eigenvalues of the matrix, in the same order as the diagonal
+  /// of `D` in [decompose].
+  ///
+  /// Unlike [decompose], this method doesn't compute the eigenvectors, so it
+  /// also works with defective matrices (which are not diagonalizable but
+  /// have eigenvalues anyway).
+  ///
+  /// Throws a [MatrixException] if the matrix is not square, if it contains
+  /// NaN or infinite values or if the algorithm doesn't converge.
+  List<Complex> eigenvalues() {
+    _validate();
+
+    final n = matrix.rowCount;
+    final scale = matrix.flattenData.fold<double>(
+      0,
+      (current, value) => max(current, _magnitude(value)),
+    );
+
+    if (scale == 0) {
+      return List<Complex>.filled(n, const Complex.zero());
+    }
+
+    final scaled = matrix
+        .toListOfList()
+        .map((row) => row.map((value) => _divide(value, scale)).toList())
+        .toList();
+
+    final List<Complex> values;
+    if (_isHermitian()) {
+      final D = _hermitianDecomposition(scaled)[1];
+      values = List<Complex>.generate(n, (i) => D(i, i));
+    } else {
+      _reduceToHessenberg(scaled, _identity(n));
+      _reduceToSchurForm(scaled, _identity(n));
+      values = List<Complex>.generate(n, (i) => scaled[i][i]);
+    }
+
+    return values
+        .map((value) => Complex(value.real * scale, value.imaginary * scale))
+        .toList();
+  }
+
+  /// Returns an upper Hessenberg matrix (zeros below the first subdiagonal)
+  /// that is similar to the matrix, so it has the same characteristic
+  /// polynomial and eigenvalues. It's computed with Householder reflections.
+  ///
+  /// Throws a [MatrixException] if the matrix is not square or if it contains
+  /// NaN or infinite values.
+  List<List<Complex>> hessenbergForm() {
+    _validate();
+
+    final hessenberg = matrix.toListOfList();
+    _reduceToHessenberg(hessenberg, _identity(matrix.rowCount));
+
+    return hessenberg;
+  }
+
+  /// Throws a [MatrixException] if the matrix is not square or if it contains
+  /// NaN or infinite values.
+  void _validate() {
+    if (!matrix.isSquareMatrix) {
+      throw const MatrixException('The matrix must be square.');
+    }
+
+    if (matrix.flattenData.any(
+      (value) => !value.real.isFinite || !value.imaginary.isFinite,
+    )) {
+      throw const MatrixException(
+        'The eigendecomposition cannot be computed on matrices with NaN or '
+        'infinite values.',
+      );
+    }
   }
 
   /// Computes the eigendecomposition of a generic square matrix. The matrix

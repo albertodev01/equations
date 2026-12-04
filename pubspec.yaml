@@ -1,6 +1,6 @@
 name: equations
 description: An equation-solving library that supports complex numbers.
-version: 7.0.0
+version: 7.1.0
 repository: https://github.com/albertodev01/equations
 homepage: https://pub.dev/packages/equations
 

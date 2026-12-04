@@ -139,6 +139,25 @@ void main() {
       );
     });
 
+    test('Does not stop where f(x) is small but far from the root', () {
+      const function = '-40*x*e^(-x)';
+      final guesses = const RegulaFalsi(
+        function: function,
+        a: -9,
+        b: 31,
+      ).solve().guesses;
+      expect(guesses.length, equals(30));
+
+      final solution = const RegulaFalsi(
+        function: function,
+        a: -9,
+        b: 31,
+        maxSteps: 1000,
+      ).solve().guesses;
+      expect(solution.length, lessThan(1000));
+      expect(solution.last, const MoreOrLessEquals(0, precision: 1.0e-10));
+    });
+
     group('Roots tests', () {
       void verifySolution(
         String equation,

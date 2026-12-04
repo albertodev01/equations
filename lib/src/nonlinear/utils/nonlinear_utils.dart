@@ -1,7 +1,8 @@
+import 'dart:math' as math;
+
 import 'package:equations/equations.dart';
 
 /// Utility methods shared by the [NonLinear] root-finding algorithms.
-// ignore: avoid_classes_with_only_static_members
 abstract final class NonLinearUtils {
   /// Builds the record returned by [NonLinear.solve] of the given [method] from
   /// the [guesses] it generated. The convergence and the efficiency are
@@ -18,6 +19,15 @@ abstract final class NonLinearUtils {
       efficiency: method.efficiency(guesses, guesses.length),
     );
   }
+
+  /// The machine epsilon of `double` values (`2^-52`).
+  static const epsilon = 2.220446049250313e-16;
+
+  /// Returns whether the interval between [a] and [b] (in any order) is
+  /// narrower than [tolerance] plus `4 * epsilon` times the largest of `|a|`
+  /// and `|b|`.
+  static bool isNarrow(double a, double b, double tolerance) =>
+      (b - a).abs() < tolerance + 4 * epsilon * math.max(a.abs(), b.abs());
 
   /// Throws a [NonlinearException] when [fx], the value of the function at
   /// [x], is NaN or infinite.
