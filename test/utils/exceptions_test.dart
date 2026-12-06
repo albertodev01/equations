@@ -14,6 +14,7 @@ void main() {
       const integrationException = NumericalIntegrationException('Message');
       const polyLongDivException = PolynomialLongDivisionException('Message');
       const interpolationException = InterpolationException('Message');
+      const odeException = OdeException('Message');
 
       // Objects comparisons
       expect(
@@ -56,6 +57,10 @@ void main() {
         interpolationException,
         equals(const InterpolationException('Message')),
       );
+      expect(
+        odeException,
+        equals(const OdeException('Message')),
+      );
 
       // Checking types
       expect(
@@ -93,6 +98,14 @@ void main() {
       expect(
         interpolationException,
         isNot(polyLongDivException),
+      );
+      expect(
+        odeException,
+        isNot(integrationException),
+      );
+      expect(
+        odeException,
+        isNot(nonlinearSystemException),
       );
 
       // Explicit boolean comparison
@@ -137,6 +150,10 @@ void main() {
         interpolationException == const InterpolationException('Message'),
         isTrue,
       );
+      expect(
+        odeException == const OdeException('Message'),
+        isTrue,
+      );
 
       // Checking hash codes
       expect(
@@ -179,6 +196,10 @@ void main() {
         interpolationException.hashCode,
         equals(const InterpolationException('Message').hashCode),
       );
+      expect(
+        odeException.hashCode,
+        equals(const OdeException('Message').hashCode),
+      );
 
       // Checking messages
       expect(
@@ -215,6 +236,10 @@ void main() {
       expect(
         interpolationException ==
             const InterpolationException('Another Message'),
+        isFalse,
+      );
+      expect(
+        odeException == const OdeException('Another Message'),
         isFalse,
       );
 
@@ -254,6 +279,10 @@ void main() {
       expect(
         interpolationException.messagePrefix,
         equals('InterpolationException'),
+      );
+      expect(
+        odeException.messagePrefix,
+        equals('OdeException'),
       );
     });
 
@@ -356,6 +385,16 @@ void main() {
       expect(
         '$exception',
         equals('InterpolationException: Exception message'),
+      );
+    });
+
+    test('OdeException toString()', () {
+      const exception = OdeException('Exception message');
+
+      expect(exception.message, 'Exception message');
+      expect(
+        '$exception',
+        equals('OdeException: Exception message'),
       );
     });
   });
