@@ -1,8 +1,12 @@
+import 'dart:math' as math;
+
 import 'package:equations/equations.dart';
 import 'package:equations/src/ode/utils/butcher_tableau.dart';
+import 'package:equations/src/ode/utils/embedded_butcher_tableau.dart';
 import 'package:equations/src/ode/utils/ode_solver_utils.dart';
 import 'package:test/test.dart';
 
+import '../../double_approximation_matcher.dart';
 import '../ode_test_utils.dart';
 
 void main() {
@@ -91,6 +95,277 @@ void main() {
             (exception) => exception.message,
             'message',
             startsWith('The solution at s = 0.75 is not finite: [NaN, 0.0].'),
+          ),
+        ),
+      );
+    });
+  });
+
+  group('scaledErrorNorm', () {
+    test('Root mean square of the scaled errors', () {
+      final norm = scaledErrorNorm(
+        error: [1e-6, 2e-6],
+        values: [1, -2],
+        nextValues: [3, 1],
+        relativeTolerance: 1e-6,
+        absoluteTolerance: 1e-6,
+      );
+
+      // The scales are 1e-6 + 1e-6 * 3 and 1e-6 + 1e-6 * 2
+      expect(
+        norm,
+        MoreOrLessEquals(math.sqrt((1 / 16 + 4 / 9) / 2)),
+      );
+    });
+
+    test('NaN when a value is NaN', () {
+      final norm = scaledErrorNorm(
+        error: [1e-6],
+        values: [1],
+        nextValues: [double.nan],
+        relativeTolerance: 1e-6,
+        absoluteTolerance: 1e-6,
+      );
+
+      expect(norm, isNaN);
+    });
+  });
+
+  group('initialStepSize', () {
+    double estimate(
+      OdeFunction function, {
+      List<double> values = const [1],
+      double direction = 1,
+      double maximumStepSize = 10,
+    }) => initialStepSize(
+      function: function,
+      time: 2,
+      values: values,
+      slope: function(2, values),
+      direction: direction,
+      order: 5,
+      relativeTolerance: 1e-6,
+      absoluteTolerance: 1e-9,
+      maximumStepSize: maximumStepSize,
+    );
+
+    test("y' = y", () {
+      final calls = <(double, List<double>)>[];
+      List<double> function(double time, List<double> values) {
+        calls.add((time, values));
+        return values;
+      }
+
+      // The first guess is 0.01 and the second one is (0.01 * scale)^(1/6)
+      final size = estimate(function);
+      const scale = 1e-9 + 1e-6;
+
+      expect(
+        size,
+        MoreOrLessEquals(
+          math.pow(0.01 * scale, 1 / 6).toDouble(),
+          precision: 1e-9,
+        ),
+      );
+      expect(calls, hasLength(2));
+      expect(calls.last.$1, const MoreOrLessEquals(2.01, precision: 1e-15));
+      expectValues(calls.last.$2, [1.01], precision: 1e-15);
+    });
+
+    test('Goes backwards when the direction is negative', () {
+      final calls = <double>[];
+      List<double> function(double time, List<double> values) {
+        calls.add(time);
+        return values;
+      }
+
+      estimate(function, direction: -1);
+      expect(calls.last, const MoreOrLessEquals(1.99, precision: 1e-15));
+    });
+
+    test('Constant solution', () {
+      List<double> function(double time, List<double> values) => [0];
+
+      expect(estimate(function, values: [3]), equals(1e-6));
+      expect(estimate(function, values: [0]), equals(1e-6));
+    });
+
+    test('Never larger than the maximum step size', () {
+      List<double> function(double time, List<double> values) => [0];
+      List<double> linear(double time, List<double> values) => [1];
+
+      expect(estimate(function, maximumStepSize: 1e-8), equals(1e-8));
+      expect(estimate(linear, maximumStepSize: 1e-3), equals(1e-3));
+    });
+
+    test('Uses the first guess when the function is not finite', () {
+      List<double> function(double time, List<double> values) =>
+          time == 2 ? [1] : [double.nan];
+
+      expect(
+        estimate(function),
+        const MoreOrLessEquals(0.01, precision: 1e-15),
+      );
+    });
+  });
+
+  group('adaptiveSolve', () {
+    final pairs = {
+      EmbeddedButcherTableau.bogackiShampine: 3,
+      EmbeddedButcherTableau.rungeKuttaFehlberg: 6,
+      EmbeddedButcherTableau.dormandPrince: 6,
+    };
+
+    test('Evaluations per step and step size growth', () {
+      // The error of y' = 1 is zero, so each step is 5 times longer than the
+      // previous one: 0.01, 0.05, 0.25 and then the remaining 0.69
+      final solver = DormandPrince(
+        equations: ['1'],
+        variables: ['y'],
+        initialValues: [0],
+        start: 0,
+        end: 1,
+        initialStepSize: 0.01,
+      );
+
+      for (final MapEntry(key: pair, value: evaluationsPerStep)
+          in pairs.entries) {
+        final (:times, :values, :evaluations) = adaptiveSolve(
+          solver,
+          pair: pair,
+        );
+
+        expectValues(times, [0, 0.01, 0.06, 0.31, 1], precision: 1e-15);
+        expect(times.last, equals(1));
+        expectValues(values.last, [1], precision: 1e-15);
+        expect(evaluations, equals(1 + 4 * evaluationsPerStep));
+      }
+    });
+
+    test('The last step is extended by up to 1%', () {
+      final (:times, values: _, :evaluations) = adaptiveSolve(
+        DormandPrince(
+          equations: ['1'],
+          variables: ['y'],
+          initialValues: [0],
+          start: 0,
+          end: 1,
+          initialStepSize: 0.995,
+        ),
+        pair: EmbeddedButcherTableau.dormandPrince,
+      );
+
+      expect(times, orderedEquals([0, 1]));
+      expect(evaluations, equals(7));
+    });
+
+    test('Rejects the steps that are too long', () {
+      final (:times, :values, evaluations: _) = adaptiveSolve(
+        DormandPrince(
+          equations: ['-2*t*y'],
+          variables: ['y'],
+          initialValues: [1],
+          start: 0,
+          end: 2,
+          initialStepSize: 2,
+        ),
+        pair: EmbeddedButcherTableau.dormandPrince,
+      );
+
+      expect(times[1], lessThan(2));
+      expectValues(values.last, [math.exp(-4)], precision: 1e-7);
+    });
+
+    test('Throws when the equations cannot be evaluated at the start', () {
+      expect(
+        () => adaptiveSolve(
+          DormandPrince(
+            equations: ['sqrt(t - 1)'],
+            variables: ['y'],
+            initialValues: [0],
+            start: 0,
+            end: 2,
+          ),
+          pair: EmbeddedButcherTableau.dormandPrince,
+        ),
+        throwsA(
+          isA<OdeException>().having(
+            (exception) => exception.message,
+            'message',
+            startsWith("Couldn't evaluate the equations at t = 0.0"),
+          ),
+        ),
+      );
+    });
+
+    test('Throws when the step size becomes too small', () {
+      // Both solutions stop existing at t = 1
+      for (final equation in ['y^2', 'sqrt(1 - t)']) {
+        expect(
+          () => adaptiveSolve(
+            DormandPrince(
+              equations: [equation],
+              variables: ['y'],
+              initialValues: [1],
+              start: 0,
+              end: 2,
+            ),
+            pair: EmbeddedButcherTableau.dormandPrince,
+          ),
+          throwsA(
+            isA<OdeException>().having(
+              (exception) => exception.message,
+              'message',
+              startsWith('The step size became too small at t = '),
+            ),
+          ),
+        );
+      }
+    });
+
+    test('Rejects the steps whose values are not finite', () {
+      // The error estimate is negligible, but the solution overflows after
+      // t = (1.7976931348623157e308 - 1.797e308) / 1e305, which is about 0.69
+      expect(
+        () => adaptiveSolve(
+          DormandPrince(
+            equations: ['10^305'],
+            variables: ['y'],
+            initialValues: [1.797e308],
+            start: 0,
+            end: 1000,
+            initialStepSize: 1000,
+          ),
+          pair: EmbeddedButcherTableau.dormandPrince,
+        ),
+        throwsA(
+          isA<OdeException>().having(
+            (exception) => exception.message,
+            'message',
+            startsWith('The step size became too small at t = 0.69'),
+          ),
+        ),
+      );
+    });
+
+    test('Throws when the maximum number of steps is reached', () {
+      expect(
+        () => adaptiveSolve(
+          DormandPrince(
+            equations: ['-1000*(y - cos(t))'],
+            variables: ['y'],
+            initialValues: [0],
+            start: 0,
+            end: 10,
+            maxSteps: 100,
+          ),
+          pair: EmbeddedButcherTableau.dormandPrince,
+        ),
+        throwsA(
+          isA<OdeException>().having(
+            (exception) => exception.message,
+            'message',
+            startsWith('The maximum number of steps (100) has been reached'),
           ),
         ),
       );

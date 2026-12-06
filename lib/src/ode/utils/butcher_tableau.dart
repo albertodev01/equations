@@ -97,24 +97,27 @@ final class ButcherTableau {
 
   /// Computes the slopes `k_1, ..., k_s` of a step of size [stepSize] from
   /// [values] at [time], evaluating [function] once per stage.
+  ///
+  /// When [firstSlope] is given, it is used as `k_1 = f(time, values)` and
+  /// [function] is evaluated once less. This avoids evaluating the function
+  /// again when `k_1` is already known (for example, because it was the last
+  /// slope of the previous step).
   List<List<double>> slopes({
     required OdeFunction function,
     required double time,
     required List<double> values,
     required double stepSize,
+    List<double>? firstSlope,
   }) {
-    final slopes = <List<double>>[];
+    final slopes = [firstSlope ?? function(time, values)];
 
-    for (var i = 0; i < stages; ++i) {
-      final coefficients = a[i];
-      final stageValues = List<double>.generate(values.length, (k) {
-        var sum = 0.0;
-        for (var j = 0; j < coefficients.length; ++j) {
-          sum += coefficients[j] * slopes[j][k];
-        }
-
-        return values[k] + stepSize * sum;
-      });
+    for (var i = 1; i < stages; ++i) {
+      final stageValues = combine(
+        values: values,
+        slopes: slopes,
+        weights: a[i],
+        stepSize: stepSize,
+      );
 
       slopes.add(function(time + c[i] * stepSize, stageValues));
     }
@@ -122,8 +125,14 @@ final class ButcherTableau {
     return slopes;
   }
 
-  /// Returns `values + stepSize * (weights_1 * k_1 + ... + weights_s * k_s)`,
-  /// where `k_i` are the [slopes] of a step.
+  /// Returns `values + stepSize * (weights_1 * k_1 + ... + weights_m * k_m)`,
+  /// where `k_i` are the first `m` [slopes] of a step and `m` is the length of
+  /// [weights].
+  ///
+  /// The terms whose weight is zero are skipped, so the result doesn't change
+  /// when zeros are appended to [weights]. This is why the last stage of a
+  /// method whose last row of [a] is equal to [b] (except for a trailing zero)
+  /// is evaluated exactly at the values returned by [step].
   static List<double> combine({
     required List<double> values,
     required List<List<double>> slopes,
@@ -132,7 +141,9 @@ final class ButcherTableau {
   }) => List<double>.generate(values.length, (k) {
     var sum = 0.0;
     for (var i = 0; i < weights.length; ++i) {
-      sum += weights[i] * slopes[i][k];
+      if (weights[i] != 0) {
+        sum += weights[i] * slopes[i][k];
+      }
     }
 
     return values[k] + stepSize * sum;

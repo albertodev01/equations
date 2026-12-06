@@ -128,7 +128,17 @@ typedef OdeResult = ({
 /// - [RungeKutta4]: the classic Runge-Kutta method, of order 4. It's the most
 ///   common choice among fixed-step methods.
 ///
+/// The [AdaptiveOdeSolver] types choose the size of each step automatically,
+/// so that the error of each step satisfies the given tolerances:
+///
+/// - [BogackiShampine]: an embedded pair of order 3(2), for low accuracy;
+/// - [RungeKuttaFehlberg]: an embedded pair of order 4(5);
+/// - [DormandPrince]: an embedded pair of order 5(4). It's the recommended
+///   method when the step size isn't known in advance.
+///
 /// All these methods are explicit, so they're meant for non-stiff equations.
+/// On stiff equations (whose solutions have components that change on very
+/// different time scales), they need very small steps.
 /// {@endtemplate}
 abstract base class OdeSolver {
   /// {@macro ode_solver}
