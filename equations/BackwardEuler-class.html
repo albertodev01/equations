@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <meta name="viewport" content="width=device-width, height=device-height, initial-scale=1, user-scalable=no">
+  <meta name="description" content="API docs for the BackwardEuler class from the equations library, for the Dart programming language.">
+  <title>BackwardEuler class - equations library - Dart API</title>
+
+
+  
+  <link rel="preconnect" href="https://fonts.gstatic.com">
+  <link href="https://fonts.googleapis.com/css2?family=Roboto+Mono:ital,wght@0,300;0,400;0,500;0,700;1,400&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0" rel="stylesheet">
+  
+  <link rel="stylesheet" href="../static-assets/github.css?v1">
+  <link rel="stylesheet" href="../static-assets/styles.css?v1">
+  <link rel="icon" href="../static-assets/favicon.png?v1">
+  
+</head>
+
+<body data-base-href="../" data-using-base-href="false" class="light-theme">
+<div id="overlay-under-drawer"></div>
+<header id="title">
+  <span id="sidenav-left-toggle" class="material-symbols-outlined" role="button" tabindex="0">menu</span>
+  <ol class="breadcrumbs gt-separated dark hidden-xs">
+    <li><a href="../index.html">equations</a></li>
+    <li><a href="../equations/">equations.dart</a></li>
+    <li class="self-crumb">BackwardEuler class</li>
+  </ol>
+  <div class="self-name">BackwardEuler</div>
+  <form class="search navbar-right" role="search">
+    <input type="text" id="search-box" autocomplete="off" disabled class="form-control typeahead" placeholder="Loading search...">
+  </form>
+  <button class="toggle" id="theme-button" title="Toggle between light and dark mode" aria-label="Light and dark mode toggle">
+    <span id="dark-theme-button" class="material-symbols-outlined" aria-hidden="true">
+      dark_mode
+    </span>
+    <span id="light-theme-button" class="material-symbols-outlined" aria-hidden="true">
+      light_mode
+    </span>
+  </button>
+</header>
+<main>
+<div
+    id="dartdoc-main-content"
+    class="main-content"
+    data-above-sidebar="equations&#47;equations-library-sidebar.html"
+    data-below-sidebar="equations&#47;BackwardEuler-class-sidebar.html">
+    <div>
+<h1><span class="kind-class">BackwardEuler</span> class 
+    <a href="https://dart.dev/language/class-modifiers#final" class="feature feature-final" title="This class can neither be extended, implemented, nor mixed in.">final</a>
+ 
+</h1></div>
+
+    
+<section class="desc markdown">
+  <p>Implements the backward Euler method (also known as the implicit Euler
+method) to solve an initial value problem <code>y' = f(t, y)</code>. Each step
+follows the slope at the end of the step, which is unknown:</p>
+<pre class="language-none"><code class="language-none">y_{n+1} = y_n + h * f(t_{n+1}, y_{n+1})
+</code></pre>
+<p>so each step solves this (usually nonlinear) system for <code>y_{n+1}</code> with
+Newton's method, starting from <code>y_n</code>. Each iteration of Newton's method
+solves the linear system</p>
+<pre class="language-none"><code class="language-none">(I - h * J) * d = -(z - y_n - h * f(t_{n+1}, z))
+</code></pre>
+<p>where <code>z</code> is the current approximation of <code>y_{n+1}</code> and <code>J</code> is the
+Jacobian matrix of <code>f</code> at <code>z</code>, approximated with central differences. The
+iterations stop when every component of the correction <code>d</code> satisfies
+<code>|d_i| &lt;= tolerance * (1 + |z_i|)</code>.</p>
+<ul>
+<li>
+<p>The method has order 1, like <a href="../equations/ExplicitEuler-class.html">ExplicitEuler</a>: doubling the number of
+  steps only halves the error.</p>
+</li>
+<li>
+<p>It's meant for stiff equations, whose solutions have components that
+change on very different time scales. The method is stable with any
+step size when the exact solution decays (for example, <code>y' = -k * y</code>
+  decays with any <code>h &gt; 0</code>), so the step size only depends on the accuracy
+  required on the slow components.</p>
+</li>
+<li>
+<p>Each iteration of Newton's method evaluates the equations <code>2n + 1</code>
+  times, where <code>n</code> is the number of equations, to compute the Jacobian
+  matrix and the residual. A step usually needs a few iterations, so it
+  costs much more than a step of an explicit method.</p>
+</li>
+</ul>
+<p>On equations that are not stiff, an explicit method such as <a href="../equations/RungeKutta4-class.html">RungeKutta4</a>
+or <a href="../equations/DormandPrince-class.html">DormandPrince</a> is much more accurate for the same cost.</p>
+<p>The <a href="../equations/BackwardEuler/solve.html">solve</a> method also throws an <a href="../equations/OdeException-class.html">OdeException</a> if Newton's method
+doesn't converge within <a href="../equations/BackwardEuler/maxIterations.html">maxIterations</a> iterations, or if the matrix
+<code>I - h * J</code> is singular. Both usually mean that the step size is too large
+for the nonlinearity of the equations: try with more steps.</p>
+</section>
+
+
+    <section>
+      <dl class="dl-horizontal">
+        
+  <dt>Inheritance</dt>
+  <dd>
+    <ul class="gt-separated dark clazz-relationships">
+      <li><a href="https://api.flutter.dev/flutter/dart-core/Object-class.html">Object</a></li>
+        <li><a href="../equations/OdeSolver-class.html">OdeSolver</a></li>
+        <li><a href="../equations/FixedStepOdeSolver-class.html">FixedStepOdeSolver</a></li>
+      <li>BackwardEuler</li>
+    </ul>
+  </dd>
+
+        
+        
+
+
+        
+        
+
+
+      </dl>
+    </section>
+
+    
+  <section class="summary offset-anchor" id="constructors">
+    <h2>Constructors</h2>
+    <dl class="constructor-summary-list">
+        <dt id="BackwardEuler.new" class="callable">
+          <span class="name"><a href="../equations/BackwardEuler/BackwardEuler.html">BackwardEuler</a></span><span class="signature">({<span class="parameter" id="param-equations"><span>required</span> <span class="type-annotation"><a href="https://api.flutter.dev/flutter/dart-core/List-class.html">List</a><span class="signature">&lt;<wbr><span class="type-parameter"><a href="https://api.flutter.dev/flutter/dart-core/String-class.html">String</a></span>&gt;</span></span> <span class="parameter-name">equations</span>, </span><span class="parameter" id="param-variables"><span>required</span> <span class="type-annotation"><a href="https://api.flutter.dev/flutter/dart-core/List-class.html">List</a><span class="signature">&lt;<wbr><span class="type-parameter"><a href="https://api.flutter.dev/flutter/dart-core/String-class.html">String</a></span>&gt;</span></span> <span class="parameter-name">variables</span>, </span><span class="parameter" id="param-initialValues"><span>required</span> <span class="type-annotation"><a href="https://api.flutter.dev/flutter/dart-core/List-class.html">List</a><span class="signature">&lt;<wbr><span class="type-parameter"><a href="https://api.flutter.dev/flutter/dart-core/double-class.html">double</a></span>&gt;</span></span> <span class="parameter-name">initialValues</span>, </span><span class="parameter" id="param-start"><span>required</span> <span class="type-annotation"><a href="https://api.flutter.dev/flutter/dart-core/double-class.html">double</a></span> <span class="parameter-name">start</span>, </span><span class="parameter" id="param-end"><span>required</span> <span class="type-annotation"><a href="https://api.flutter.dev/flutter/dart-core/double-class.html">double</a></span> <span class="parameter-name">end</span>, </span><span class="parameter" id="param-timeVariable"><span class="type-annotation"><a href="https://api.flutter.dev/flutter/dart-core/String-class.html">String</a></span> <span class="parameter-name">timeVariable</span> = <span class="default-value">&#39;t&#39;</span>, </span><span class="parameter" id="param-steps"><span class="type-annotation"><a href="https://api.flutter.dev/flutter/dart-core/int-class.html">int</a></span> <span class="parameter-name">steps</span> = <span class="default-value">100</span>, </span><span class="parameter" id="param-tolerance"><span class="type-annotation"><a href="https://api.flutter.dev/flutter/dart-core/double-class.html">double</a></span> <span class="parameter-name">tolerance</span> = <span class="default-value">1.0e-10</span>, </span><span class="parameter" id="param-maxIterations"><span class="type-annotation"><a href="https://api.flutter.dev/flutter/dart-core/int-class.html">int</a></span> <span class="parameter-name">maxIterations</span> = <span class="default-value">20</span></span>})</span>
+        </dt>
+        <dd>
+          Implements the backward Euler method (also known as the implicit Euler
+method) to solve an initial value problem <code>y' = f(t, y)</code>. Each step
+follows the slope at the end of the step, which is unknown:
+        </dd>
+    </dl>
+  </section>
+    
+  <section
+      class="summary offset-anchor"
+      id="instance-properties">
+    <h2>Properties</h2>
+    <dl class="properties">
+        <dt id="end" class="property inherited">
+  <span class="name"><a href="../equations/OdeSolver/end.html">end</a></span>
+  <span class="signature">&#8594; <a href="https://api.flutter.dev/flutter/dart-core/double-class.html">double</a></span>
+  
+
+</dt>
+<dd class="inherited">
+  The value of the independent variable where the integration stops. It
+can be smaller than <a href="../equations/OdeSolver/start.html">start</a>.
+  <div class="features"><span class="feature">final</span><span class="feature">inherited</span></div>
+
+</dd>
+
+        <dt id="equations" class="property inherited">
+  <span class="name"><a href="../equations/OdeSolver/equations.html">equations</a></span>
+  <span class="signature">&#8594; <a href="https://api.flutter.dev/flutter/dart-core/List-class.html">List</a><span class="signature">&lt;<wbr><span class="type-parameter"><a href="https://api.flutter.dev/flutter/dart-core/String-class.html">String</a></span>&gt;</span></span>
+  
+
+</dt>
+<dd class="inherited">
+  The right-hand sides of the equations: the i-th one is the derivative of
+the i-th variable. This list cannot be modified.
+  <div class="features"><span class="feature">final</span><span class="feature">inherited</span></div>
+
+</dd>
+
+        <dt id="hashCode" class="property">
+  <span class="name"><a href="../equations/BackwardEuler/hashCode.html">hashCode</a></span>
+  <span class="signature">&#8594; <a href="https://api.flutter.dev/flutter/dart-core/int-class.html">int</a></span>
+  
+
+</dt>
+<dd>
+  The hash code for this object.
+  <div class="features"><span class="feature">no setter</span><span class="feature">override</span></div>
+
+</dd>
+
+        <dt id="initialValues" class="property inherited">
+  <span class="name"><a href="../equations/OdeSolver/initialValues.html">initialValues</a></span>
+  <span class="signature">&#8594; <a href="https://api.flutter.dev/flutter/dart-core/List-class.html">List</a><span class="signature">&lt;<wbr><span class="type-parameter"><a href="https://api.flutter.dev/flutter/dart-core/double-class.html">double</a></span>&gt;</span></span>
+  
+
+</dt>
+<dd class="inherited">
+  The value of each variable at <a href="../equations/OdeSolver/start.html">start</a>, in the same order of <a href="../equations/OdeSolver/variables.html">variables</a>.
+This list cannot be modified.
+  <div class="features"><span class="feature">final</span><span class="feature">inherited</span></div>
+
+</dd>
+
+        <dt id="maxIterations" class="property">
+  <span class="name"><a href="../equations/BackwardEuler/maxIterations.html">maxIterations</a></span>
+  <span class="signature">&#8594; <a href="https://api.flutter.dev/flutter/dart-core/int-class.html">int</a></span>
+  
+
+</dt>
+<dd>
+  The maximum number of iterations of Newton's method at each step.
+  <div class="features"><span class="feature">final</span></div>
+
+</dd>
+
+        <dt id="runtimeType" class="property inherited">
+  <span class="name"><a href="https://api.flutter.dev/flutter/dart-core/Object/runtimeType.html">runtimeType</a></span>
+  <span class="signature">&#8594; <a href="https://api.flutter.dev/flutter/dart-core/Type-class.html">Type</a></span>
+  
+
+</dt>
+<dd class="inherited">
+  A representation of the runtime type of the object.
+  <div class="features"><span class="feature">no setter</span><span class="feature">inherited</span></div>
+
+</dd>
+
+        <dt id="start" class="property inherited">
+  <span class="name"><a href="../equations/OdeSolver/start.html">start</a></span>
+  <span class="signature">&#8594; <a href="https://api.flutter.dev/flutter/dart-core/double-class.html">double</a></span>
+  
+
+</dt>
+<dd class="inherited">
+  The value of the independent variable where the initial values are
+given.
+  <div class="features"><span class="feature">final</span><span class="feature">inherited</span></div>
+
+</dd>
+
+        <dt id="steps" class="property inherited">
+  <span class="name"><a href="../equations/FixedStepOdeSolver/steps.html">steps</a></span>
+  <span class="signature">&#8594; <a href="https://api.flutter.dev/flutter/dart-core/int-class.html">int</a></span>
+  
+
+</dt>
+<dd class="inherited">
+  The number of steps of the same size made from <a href="../equations/OdeSolver/start.html">start</a> to <a href="../equations/OdeSolver/end.html">end</a>.
+  <div class="features"><span class="feature">final</span><span class="feature">inherited</span></div>
+
+</dd>
+
+        <dt id="timeVariable" class="property inherited">
+  <span class="name"><a href="../equations/OdeSolver/timeVariable.html">timeVariable</a></span>
+  <span class="signature">&#8594; <a href="https://api.flutter.dev/flutter/dart-core/String-class.html">String</a></span>
+  
+
+</dt>
+<dd class="inherited">
+  The name of the independent variable, which can appear in <a href="../equations/OdeSolver/equations.html">equations</a>.
+  <div class="features"><span class="feature">final</span><span class="feature">inherited</span></div>
+
+</dd>
+
+        <dt id="tolerance" class="property">
+  <span class="name"><a href="../equations/BackwardEuler/tolerance.html">tolerance</a></span>
+  <span class="signature">&#8594; <a href="https://api.flutter.dev/flutter/dart-core/double-class.html">double</a></span>
+  
+
+</dt>
+<dd>
+  The relative accuracy of the solution of the nonlinear system solved at
+each step by Newton's method.
+  <div class="features"><span class="feature">final</span></div>
+
+</dd>
+
+        <dt id="variables" class="property inherited">
+  <span class="name"><a href="../equations/OdeSolver/variables.html">variables</a></span>
+  <span class="signature">&#8594; <a href="https://api.flutter.dev/flutter/dart-core/List-class.html">List</a><span class="signature">&lt;<wbr><span class="type-parameter"><a href="https://api.flutter.dev/flutter/dart-core/String-class.html">String</a></span>&gt;</span></span>
+  
+
+</dt>
+<dd class="inherited">
+  The names of the unknown functions, in the same order of <a href="../equations/OdeSolver/equations.html">equations</a> and
+<a href="../equations/OdeSolver/initialValues.html">initialValues</a>. This list cannot be modified.
+  <div class="features"><span class="feature">final</span><span class="feature">inherited</span></div>
+
+</dd>
+
+    </dl>
+  </section>
+
+    
+  <section
+      class="summary offset-anchor"
+      id="instance-methods">
+    <h2>Methods</h2>
+    <dl class="callables">
+        <dt id="evaluateOn" class="callable inherited">
+  <span class="name"><a href="../equations/OdeSolver/evaluateOn.html">evaluateOn</a></span><span class="signature">(<wbr><span class="parameter" id="evaluateOn-param-time"><span class="type-annotation"><a href="https://api.flutter.dev/flutter/dart-core/double-class.html">double</a></span> <span class="parameter-name">time</span>, </span><span class="parameter" id="evaluateOn-param-values"><span class="type-annotation"><a href="https://api.flutter.dev/flutter/dart-core/List-class.html">List</a><span class="signature">&lt;<wbr><span class="type-parameter"><a href="https://api.flutter.dev/flutter/dart-core/double-class.html">double</a></span>&gt;</span></span> <span class="parameter-name">values</span></span>)
+    <span class="returntype parameter">&#8594; <a href="https://api.flutter.dev/flutter/dart-core/List-class.html">List</a><span class="signature">&lt;<wbr><span class="type-parameter"><a href="https://api.flutter.dev/flutter/dart-core/double-class.html">double</a></span>&gt;</span></span>
+  </span>
+  
+
+</dt>
+<dd class="inherited">
+  Evaluates the equations when the independent variable is equal to <code>time</code>
+and the variables are equal to <code>values</code> (in the same order of
+<a href="../equations/OdeSolver/variables.html">variables</a>). The i-th value of the returned list is the derivative of
+the i-th variable.
+  <div class="features"><span class="feature">inherited</span></div>
+
+</dd>
+
+        <dt id="noSuchMethod" class="callable inherited">
+  <span class="name"><a href="https://api.flutter.dev/flutter/dart-core/Object/noSuchMethod.html">noSuchMethod</a></span><span class="signature">(<wbr><span class="parameter" id="noSuchMethod-param-invocation"><span class="type-annotation"><a href="https://api.flutter.dev/flutter/dart-core/Invocation-class.html">Invocation</a></span> <span class="parameter-name">invocation</span></span>)
+    <span class="returntype parameter">&#8594; dynamic</span>
+  </span>
+  
+
+</dt>
+<dd class="inherited">
+  Invoked when a nonexistent method or property is accessed.
+  <div class="features"><span class="feature">inherited</span></div>
+
+</dd>
+
+        <dt id="solve" class="callable">
+  <span class="name"><a href="../equations/BackwardEuler/solve.html">solve</a></span><span class="signature">(<wbr>)
+    <span class="returntype parameter">&#8594; <a href="../equations/OdeSolution-class.html">OdeSolution</a></span>
+  </span>
+  
+
+</dt>
+<dd>
+  Solves the system from <a href="../equations/OdeSolver/start.html">start</a> to <a href="../equations/OdeSolver/end.html">end</a> and returns an <a href="../equations/OdeSolution-class.html">OdeSolution</a>.
+  <div class="features"><span class="feature">override</span></div>
+
+</dd>
+
+        <dt id="toString" class="callable inherited">
+  <span class="name"><a href="../equations/OdeSolver/toString.html">toString</a></span><span class="signature">(<wbr>)
+    <span class="returntype parameter">&#8594; <a href="https://api.flutter.dev/flutter/dart-core/String-class.html">String</a></span>
+  </span>
+  
+
+</dt>
+<dd class="inherited">
+  A string representation of this object.
+  <div class="features"><span class="feature">inherited</span></div>
+
+</dd>
+
+    </dl>
+  </section>
+    
+  <section
+      class="summary offset-anchor"
+      id="operators">
+    <h2>Operators</h2>
+    <dl class="callables">
+        <dt id="operator ==" class="callable">
+  <span class="name"><a href="../equations/BackwardEuler/operator_equals.html">operator ==</a></span><span class="signature">(<wbr><span class="parameter" id="==-param-other"><span class="type-annotation"><a href="https://api.flutter.dev/flutter/dart-core/Object-class.html">Object</a></span> <span class="parameter-name">other</span></span>)
+    <span class="returntype parameter">&#8594; <a href="https://api.flutter.dev/flutter/dart-core/bool-class.html">bool</a></span>
+  </span>
+  
+
+</dt>
+<dd>
+  The equality operator.
+  <div class="features"><span class="feature">override</span></div>
+
+</dd>
+
+    </dl>
+  </section>
+    
+    
+    
+
+  </div> <!-- /.main-content -->
+  <div id="dartdoc-sidebar-left" class="sidebar sidebar-offcanvas-left">
+    <!-- The search input and breadcrumbs below are only responsively visible at low resolutions. -->
+<header id="header-search-sidebar" class="hidden-l">
+  <form class="search-sidebar" role="search">
+    <input type="text" id="search-sidebar" autocomplete="off" disabled class="form-control typeahead" placeholder="Loading search...">
+  </form>
+</header>
+<ol class="breadcrumbs gt-separated dark hidden-l" id="sidebar-nav">
+    <li><a href="../index.html">equations</a></li>
+    <li><a href="../equations/">equations</a></li>
+    <li class="self-crumb">BackwardEuler class</li>
+</ol>
+
+    <h5>equations library</h5>
+    <div id="dartdoc-sidebar-left-content"></div>
+  </div>
+  <div id="dartdoc-sidebar-right" class="sidebar sidebar-offcanvas-right">
+  </div><!--/.sidebar-offcanvas-->
+</main>
+<footer>
+  <span class="no-break">
+    equations
+      7.2.0
+  </span>
+  
+</footer>
+
+
+<script src="../static-assets/highlight.pack.js?v1"></script>
+<script src="../static-assets/docs.dart.js"></script>
+
+</body>
+</html>
+

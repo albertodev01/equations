@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <meta name="viewport" content="width=device-width, height=device-height, initial-scale=1, user-scalable=no">
+  <meta name="description" content="API docs for the Heun.new constructor from Class Heun from the equations library, for the Dart programming language.">
+  <title>Heun.new constructor - Heun - equations library - Dart API</title>
+
+
+  
+  <link rel="preconnect" href="https://fonts.gstatic.com">
+  <link href="https://fonts.googleapis.com/css2?family=Roboto+Mono:ital,wght@0,300;0,400;0,500;0,700;1,400&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0" rel="stylesheet">
+  
+  <link rel="stylesheet" href="../../static-assets/github.css?v1">
+  <link rel="stylesheet" href="../../static-assets/styles.css?v1">
+  <link rel="icon" href="../../static-assets/favicon.png?v1">
+  
+</head>
+
+<body data-base-href="../../" data-using-base-href="false" class="light-theme">
+<div id="overlay-under-drawer"></div>
+<header id="title">
+  <span id="sidenav-left-toggle" class="material-symbols-outlined" role="button" tabindex="0">menu</span>
+  <ol class="breadcrumbs gt-separated dark hidden-xs">
+    <li><a href="../../index.html">equations</a></li>
+    <li><a href="../../equations/">equations.dart</a></li>
+    <li><a href="../../equations/Heun-class.html">Heun</a></li>
+    <li class="self-crumb">Heun.new constructor</li>
+  </ol>
+  <div class="self-name">Heun.new</div>
+  <form class="search navbar-right" role="search">
+    <input type="text" id="search-box" autocomplete="off" disabled class="form-control typeahead" placeholder="Loading search...">
+  </form>
+  <button class="toggle" id="theme-button" title="Toggle between light and dark mode" aria-label="Light and dark mode toggle">
+    <span id="dark-theme-button" class="material-symbols-outlined" aria-hidden="true">
+      dark_mode
+    </span>
+    <span id="light-theme-button" class="material-symbols-outlined" aria-hidden="true">
+      light_mode
+    </span>
+  </button>
+</header>
+<main>
+  <div
+      id="dartdoc-main-content"
+      class="main-content"
+      data-above-sidebar="equations&#47;Heun-class-sidebar.html"
+      data-below-sidebar="">
+      <div>
+<h1><span class="kind-constructor">Heun</span> constructor 
+</h1></div>
+
+    <section class="multi-line-signature">
+      
+      <span class="name ">Heun</span>(<wbr>{<ol class="parameter-list"> <li><span class="parameter" id="param-equations"><span>required</span> <span class="type-annotation"><a href="https://api.flutter.dev/flutter/dart-core/List-class.html">List</a><span class="signature">&lt;<wbr><span class="type-parameter"><a href="https://api.flutter.dev/flutter/dart-core/String-class.html">String</a></span>&gt;</span></span> <span class="parameter-name">equations</span>, </span></li>
+<li><span class="parameter" id="param-variables"><span>required</span> <span class="type-annotation"><a href="https://api.flutter.dev/flutter/dart-core/List-class.html">List</a><span class="signature">&lt;<wbr><span class="type-parameter"><a href="https://api.flutter.dev/flutter/dart-core/String-class.html">String</a></span>&gt;</span></span> <span class="parameter-name">variables</span>, </span></li>
+<li><span class="parameter" id="param-initialValues"><span>required</span> <span class="type-annotation"><a href="https://api.flutter.dev/flutter/dart-core/List-class.html">List</a><span class="signature">&lt;<wbr><span class="type-parameter"><a href="https://api.flutter.dev/flutter/dart-core/double-class.html">double</a></span>&gt;</span></span> <span class="parameter-name">initialValues</span>, </span></li>
+<li><span class="parameter" id="param-start"><span>required</span> <span class="type-annotation"><a href="https://api.flutter.dev/flutter/dart-core/double-class.html">double</a></span> <span class="parameter-name">start</span>, </span></li>
+<li><span class="parameter" id="param-end"><span>required</span> <span class="type-annotation"><a href="https://api.flutter.dev/flutter/dart-core/double-class.html">double</a></span> <span class="parameter-name">end</span>, </span></li>
+<li><span class="parameter" id="param-timeVariable"><span class="type-annotation"><a href="https://api.flutter.dev/flutter/dart-core/String-class.html">String</a></span> <span class="parameter-name">timeVariable</span> = <span class="default-value">&#39;t&#39;</span>, </span></li>
+<li><span class="parameter" id="param-steps"><span class="type-annotation"><a href="https://api.flutter.dev/flutter/dart-core/int-class.html">int</a></span> <span class="parameter-name">steps</span> = <span class="default-value">100</span>, </span></li>
+</ol>})
+    </section>
+    
+<section class="desc markdown">
+  <p>Implements Heun's method (also known as the improved Euler method or the
+explicit trapezoidal rule) to solve an initial value problem
+<code>y' = f(t, y)</code>. Each step makes an Euler step to predict the end point and
+then follows the average of the slopes at the two ends:</p>
+<pre class="language-none"><code class="language-none">k_1 = f(t_n, y_n)
+k_2 = f(t_n + h, y_n + h * k_1)
+
+y_{n+1} = y_n + h * (k_1 + k_2) / 2
+</code></pre>
+<ul>
+<li>
+<p>The method has order 2: doubling the number of steps divides the error
+by about 4.</p>
+</li>
+<li>
+<p>The equations are evaluated twice per step.</p>
+</li>
+</ul>
+<p>This class is extended by the <a href="../../equations/OdeSolver-class.html">OdeSolver</a> types that divide the interval
+from <a href="../../equations/OdeSolver/start.html">start</a> to <a href="../../equations/OdeSolver/end.html">end</a> into <a href="../../equations/FixedStepOdeSolver/steps.html">steps</a> steps of the same size</p>
+<pre class="language-none"><code class="language-none">h = (end - start) / steps
+</code></pre>
+<p>and compute the solution at <code>t_n = start + n * h</code>, for
+<code>n = 0, 1, ..., steps</code>. The returned <a href="../../equations/OdeSolution-class.html">OdeSolution</a> has <code>steps + 1</code> times,
+the first one is <a href="../../equations/OdeSolver/start.html">start</a> and the last one is exactly <a href="../../equations/OdeSolver/end.html">end</a>. An explicit
+method with <code>s</code> stages evaluates the equations <code>s * steps + 1</code> times: the
+derivative at each time is also the first stage of the next step, and it
+is evaluated once more at <a href="../../equations/OdeSolver/end.html">end</a>.</p>
+<p>There are currently five subclasses of <a href="../../equations/FixedStepOdeSolver-class.html">FixedStepOdeSolver</a>:</p>
+<ul>
+<li><a href="../../equations/ExplicitEuler-class.html">ExplicitEuler</a>, of order 1;</li>
+<li><a href="../../equations/Heun-class.html">Heun</a>, of order 2;</li>
+<li><a href="../../equations/MidpointMethod-class.html">MidpointMethod</a>, of order 2;</li>
+<li><a href="../../equations/RungeKutta4-class.html">RungeKutta4</a>, of order 4;</li>
+<li><a href="../../equations/BackwardEuler-class.html">BackwardEuler</a>, of order 1, which is implicit and meant for stiff
+equations.</li>
+</ul>
+<p>The <a href="../../equations/Heun/solve.html">solve</a> method throws an <a href="../../equations/OdeException-class.html">OdeException</a> if the solution becomes NaN or
+infinite, which happens when the equations have a singularity (for
+example, the solution of <code>y' = y^2</code> with <code>y(0) = 1</code> is <code>1 / (1 - t)</code>) or
+when they're not defined on the whole interval.</p>
+</section>
+
+
+    
+<section class="summary source-code" id="source">
+  <h2><span>Implementation</span></h2>
+  <pre class="language-dart"><code class="language-dart">new({
+  required super.equations,
+  required super.variables,
+  required super.initialValues,
+  required super.start,
+  required super.end,
+  super.timeVariable,
+  super.steps,
+});</code></pre>
+</section>
+
+
+  </div> <!-- /.main-content -->
+  <div id="dartdoc-sidebar-left" class="sidebar sidebar-offcanvas-left">
+    <!-- The search input and breadcrumbs below are only responsively visible at low resolutions. -->
+<header id="header-search-sidebar" class="hidden-l">
+  <form class="search-sidebar" role="search">
+    <input type="text" id="search-sidebar" autocomplete="off" disabled class="form-control typeahead" placeholder="Loading search...">
+  </form>
+</header>
+<ol class="breadcrumbs gt-separated dark hidden-l" id="sidebar-nav">
+    <li><a href="../../index.html">equations</a></li>
+    <li><a href="../../equations/">equations</a></li>
+    <li><a href="../../equations/Heun-class.html">Heun</a></li>
+    <li class="self-crumb">Heun.new constructor</li>
+</ol>
+
+    <h5>Heun class</h5>
+    <div id="dartdoc-sidebar-left-content"></div>
+  </div><!--/.sidebar-offcanvas-left-->
+  <div id="dartdoc-sidebar-right" class="sidebar sidebar-offcanvas-right">
+  </div><!--/.sidebar-offcanvas-->
+</main>
+<footer>
+  <span class="no-break">
+    equations
+      7.2.0
+  </span>
+  
+</footer>
+
+
+<script src="../../static-assets/highlight.pack.js?v1"></script>
+<script src="../../static-assets/docs.dart.js"></script>
+
+</body>
+</html>
+
