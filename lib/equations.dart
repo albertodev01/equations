@@ -3,8 +3,9 @@
 ///  - solving polynomial equations and inequalities;
 ///  - solve nonlinear equations;
 ///  - solve systems of nonlinear equations;
-///  - solve ordinary differential equations (a single equation or a system);
+///  - solve ordinary differential equations
 ///  - solve linear systems of equations.
+///  - solve a system of ordinary differential equations
 ///
 /// In addition, you can also find utilities to work with:
 ///

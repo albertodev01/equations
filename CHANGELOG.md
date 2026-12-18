@@ -1,3 +1,11 @@
+## 7.2.0
+
+ - Added `OdeSolver` types to solve initial value problems for ordinary differential equations `y' = f(t, y)`, either a single equation or a system (higher-order equations can be rewritten as first-order systems). The equations are strings parsed by `MultiExpressionParser`
+ - Added the `FixedStepOdeSolver` types, which use steps of the same size: `ExplicitEuler` (order 1), `Heun` (order 2), `MidpointMethod` (order 2) and `RungeKutta4` (order 4)
+ - Added the `AdaptiveOdeSolver` types, which choose the size of each step to satisfy a relative and an absolute tolerance: `BogackiShampine` (order 3), `RungeKuttaFehlberg` (order 4) and `DormandPrince` (order 5)
+ - Added `OdeSolution`, the result of `OdeSolver.solve`. It contains the times, the values and the derivatives of the solution, and `evaluateAt` interpolates the solution at any time between the start and the end
+ - Added `OdeException`
+
 ## 7.1.0
 
  - Added `NonLinearSystem` types to solve systems of nonlinear equations `F(x) = 0` in `n` unknowns. The available solvers are `NewtonSystem` (Newton's method), `Broyden` (a quasi-Newton method) and `LevenbergMarquardt` (a damped least-squares method that also works where the Jacobian matrix is singular).

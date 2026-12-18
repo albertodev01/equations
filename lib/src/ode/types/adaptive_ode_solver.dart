@@ -27,6 +27,26 @@ import 'package:equations/equations.dart';
 /// correct digits, while the [absoluteTolerance] matters when a variable is
 /// close to zero. The tolerances control the error of each step rather than
 /// the error at the end, which is usually larger but proportional to them.
+/// Smaller tolerances give a more accurate solution with more steps:
+///
+/// ```dart
+/// import 'dart:math' as math;
+///
+/// // y' = -2 * t * y with y(0) = 1, whose solution is exp(-t^2)
+/// final solution = DormandPrince(
+///   equations: ['-2*t*y'],
+///   variables: ['y'],
+///   initialValues: [1],
+///   start: 0,
+///   end: 2,
+///   relativeTolerance: 1e-10,
+///   absoluteTolerance: 1e-12,
+/// ).solve();
+///
+/// // About 2e-12 (it's about 2e-8 with the default tolerances)
+/// print((solution.values.last.first - math.exp(-4)).abs());
+/// print(solution.times.length); // 109 (it's 23 with the default tolerances)
+/// ```
 ///
 /// There are currently three subclasses of [AdaptiveOdeSolver]:
 ///

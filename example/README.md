@@ -5,7 +5,8 @@ Here is a quick overview of the main features of the `equations` package. For mo
  - [Algebraic equations](https://github.com/albertodev01/equations/wiki/Algebraic-equations), for solving polynomial equations
  - [Nonlinear equations](https://github.com/albertodev01/equations/wiki/Nonlinear-equations), for solving nonlinear equations
  - [Systems of equations](https://github.com/albertodev01/equations/wiki/Systems-of-equations), for solving systems of linear equations
- - [Systems of nonlinear equations](https://github.com/albertodev01/equations/wiki/Systems-of-nonlinear-equations), for solving systems of linear equations
+ - [Systems of nonlinear equations](https://github.com/albertodev01/equations/wiki/Systems-of-nonlinear-equations), for solving systems of nonlinear equations
+ - [Ordinary differential equations](https://github.com/albertodev01/equations/wiki/Ordinary-differential-equations), for solving initial value problems with fixed-step and adaptive Runge-Kutta methods
  - [Utilities](https://github.com/albertodev01/equations/wiki/Utilities), for working with matrices, evaluating integrals, interpolating data, and more
 
 Everything is exported by a single library:
@@ -262,6 +263,100 @@ final parser = MultiExpressionParser(variables: ['x', 'y']);
 print(parser.evaluateOn('x^2 + 3*y', [2, 1])); // 7.0
 ```
 
+## Ordinary differential equations
+
+Initial value problems `y' = f(t, y)`, with `y(start) = y0`, are solved by `OdeSolver` types. Give the right-hand side of each equation (the i-th one is the derivative of the i-th variable), the names of the variables, their initial values, and the interval from `start` to `end`. The independent variable is called `t` by default, and you can change it with `timeVariable`:
+
+```dart
+// y' = 2x, with y(0) = 0
+final solution = RungeKutta4(
+  equations: ['2*x'],
+  variables: ['y'],
+  initialValues: [0],
+  start: 0,
+  end: 1,
+  steps: 10,
+  timeVariable: 'x',
+).solve();
+
+print(solution.times.length); // 11, from 0 to 1 with steps of 0.1
+print(solution.values.last); // [1.0], since y = x^2
+print(solution.evaluations); // 41
+```
+
+A system has one expression and one initial value per variable, in the same order. For example, the Lotka-Volterra (predator-prey) equations `x' = x - x*y` and `y' = x*y - y`:
+
+```dart
+final lotkaVolterra = DormandPrince(
+  equations: ['x - x*y', 'x*y - y'],
+  variables: ['x', 'y'],
+  initialValues: [2, 1],
+  start: 0,
+  end: 10,
+);
+final OdeSolution(:times, :values, :derivatives) = lotkaVolterra.solve();
+
+print(times.length); // 42
+print(values.last); // [0.4503092825753599, 0.6952727063522675]
+print(derivatives.first); // [0.0, 1.0], the equations at t = 0
+```
+
+An equation with higher-order derivatives can be rewritten as a system of first-order equations. For example, `x'' = -x` becomes `x' = v` and `v' = -x`, where `v` is the velocity:
+
+```dart
+import 'dart:math' as math;
+
+final oscillator = RungeKutta4(
+  equations: ['v', '-x'],
+  variables: ['x', 'v'],
+  initialValues: [1, 0],
+  start: 0,
+  end: math.pi,
+  steps: 100,
+).solve();
+
+print(oscillator.values.last); // [-0.9999999993324507, -2.5492652336311927e-8], about [cos(pi), -sin(pi)]
+```
+
+The solvers are of two kinds:
+
+ - `FixedStepOdeSolver` types divide the interval into `steps` steps of the same size (100 by default). They are `ExplicitEuler` (order 1), `Heun` and `MidpointMethod` (order 2) and `RungeKutta4` (order 4). Doubling the number of steps divides the error by about `2^order`;
+ - `AdaptiveOdeSolver` types choose the size of each step so that its error satisfies a relative and an absolute tolerance (`1e-6` and `1e-9` by default). They are `BogackiShampine` (order 3), `RungeKuttaFehlberg` (order 4) and `DormandPrince` (order 5). Use `DormandPrince` when you don't know which step size to choose.
+
+For example, on `y' = -2*t*y` with `y(0) = 1` from `t = 0` to `t = 2`, whose solution is `exp(-t^2)`:
+
+| Solver | Steps | Evaluations | Error at `t = 2` |
+|---|---|---|---|
+| `ExplicitEuler` | 100 | 101 | 1.2e-3 |
+| `RungeKutta4` | 100 | 401 | 8.8e-9 |
+| `DormandPrince` | 22 | 158 | 2.3e-8 |
+| `DormandPrince` with tolerances `1e-10` and `1e-12` | 108 | 674 | 2.1e-12 |
+
+```dart
+final accurate = DormandPrince(
+  equations: ['-2*t*y'],
+  variables: ['y'],
+  initialValues: [1],
+  start: 0,
+  end: 2,
+  relativeTolerance: 1e-10,
+  absoluteTolerance: 1e-12,
+).solve();
+
+print(accurate.values.last); // [0.018315638890851704], exp(-4) = 0.01831563888873418
+```
+
+The steps of an adaptive solver are not equally spaced, so use `evaluateAt` to get the solution at any time between `start` and `end`. It interpolates between the two closest steps:
+
+```dart
+final lotkaVolterraSolution = lotkaVolterra.solve();
+
+print(lotkaVolterraSolution.times.take(3)); // (0.0, 0.04642168778562767, 0.2496780985091268)
+print(lotkaVolterraSolution.evaluateAt(5)); // [1.0051298173768266, 0.40638415007995493]
+```
+
+When `end` is smaller than `start`, the equations are integrated backwards in time. The solvers are explicit methods, so they're meant for non-stiff equations: on stiff equations (such as `y' = -1000*(y - cos(t))`), they need very small steps.
+
 ## Utilities
 
 ### Matrices
@@ -361,7 +456,7 @@ print(polynomial.buildPolynomial());
 
 ## Error handling
 
-When the input is invalid (for example, a singular matrix, a malformed expression or an interval that doesn't bracket a root), the package throws a subtype of `EquationException`, such as `AlgebraicException`, `NonlinearException`, `NonlinearSystemException`, `MatrixException` or `SystemSolverException`.
+When the input is invalid (for example, a singular matrix, a malformed expression or an interval that doesn't bracket a root), the package throws a subtype of `EquationException`, such as `AlgebraicException`, `NonlinearException`, `NonlinearSystemException`, `OdeException`, `MatrixException` or `SystemSolverException`.
 
 ```dart
 try {
