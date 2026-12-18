@@ -15,6 +15,8 @@
 - solve polynomial equations and inequalities with `Algebraic` types;
 - solve nonlinear equations with `NonLinear` types;
 - solve systems of nonlinear equations with `NonLinearSystem` types;
+- solve ordinary differential equations (initial value problems) with `OdeSolver` types;
+- solve boundary value problems for ordinary differential equations with `BvpSolver` types;
 - solve systems of linear equations with `SystemSolver` types.
 
 The package also provides utilities for:
@@ -29,4 +31,6 @@ The latest API documentation, generated with `dart doc`, is hosted on [GitHub Pa
 - [Algebraic equations](https://github.com/albertodev01/equations/wiki/Algebraic-equations), for solving polynomial equations;
 - [Nonlinear equations](https://github.com/albertodev01/equations/wiki/Nonlinear-equations), for solving nonlinear equations;
 - [Systems of equations](https://github.com/albertodev01/equations/wiki/Systems-of-equations), for solving systems of equations;
+- [Systems of nonlinear equations](https://github.com/albertodev01/equations/wiki/Systems-of-nonlinear-equations), for solving systems of nonlinear equations;
+- [Ordinary differential equations](https://github.com/albertodev01/equations/wiki/Ordinary-differential-equations), for solving initial value problems with explicit and implicit (stiff) methods, and boundary value problems;
 - [Utilities](https://github.com/albertodev01/equations/wiki/Utilities), for working with matrices, evaluating integrals, interpolating data, and more.

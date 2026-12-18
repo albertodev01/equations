@@ -44,15 +44,33 @@ void main() {
       expect(parser.evaluateOn('x*10^19', 2), equals(2.0e19));
     });
 
-    test('Negation binds more tightly than the power', () {
+    test('The power binds more tightly than the negation', () {
       const parser = ExpressionParser();
 
-      expect(parser.evaluate('-2^2'), equals(4));
+      expect(parser.evaluate('-2^2'), equals(-4));
+      expect(parser.evaluate('(-2)^2'), equals(4));
       expect(parser.evaluate('-(2^2)'), equals(-4));
       expect(parser.evaluate('0 - 2^2'), equals(-4));
-      expect(parser.evaluateOn('-x^2', 3), equals(9));
+      expect(parser.evaluateOn('-x^2', 3), equals(-9));
+      expect(parser.evaluateOn('-e^x', 0), equals(-1));
+      expect(parser.evaluateOn('1 - -x^2', 3), equals(10));
+      expect(parser.evaluateOn('--x^2', 3), equals(9));
+      expect(parser.evaluateOn('2*-x^2', 3), equals(-18));
+    });
+
+    test('The exponent can be negative', () {
+      const parser = ExpressionParser();
+
       expect(parser.evaluate('2^-1'), equals(0.5));
+      expect(parser.evaluate('-2^-1'), equals(-0.5));
+      expect(parser.evaluateOn('2^-x^2', 2), equals(1 / 16));
+    });
+
+    test('The power is right-associative', () {
+      const parser = ExpressionParser();
+
       expect(parser.evaluate('2^3^2'), equals(512));
+      expect(parser.evaluate('2^-3^2'), equals(math.pow(2, -9)));
     });
 
     test(

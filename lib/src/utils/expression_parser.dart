@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:equations/equations.dart';
+import 'package:equations/src/utils/signed_power_parser.dart';
 import 'package:petitparser/petitparser.dart';
 
 /// A parsed expression: a function that evaluates the expression when the `x`
@@ -40,14 +41,14 @@ typedef _Evaluator = double Function(double value);
 /// precedence:
 ///
 ///   1. parentheses and functions (`sqrt(...)`, `sin(...)`, ...)
-///   2. negation (`-`)
-///   3. power (`^`), which is right-associative: `2^3^2` is `2^(3^2)`
+///   2. power (`^`), which is right-associative: `2^3^2` is `2^(3^2)`
+///   3. negation (`-`)
 ///   4. product (`*`) and division (`/`), from left to right
 ///   5. sum (`+`) and difference (`-`), from left to right
 ///
-/// Note that negation binds more tightly than the power, so `-x^2` is
-/// evaluated as `(-x)^2` and `-2^2` is `4`. Use `-(x^2)` or `0 - x^2` to
-/// negate a power. The exponent can be negative, as in `2^-1`.
+/// As usual in math, the power binds more tightly than the negation, so
+/// `-x^2` is evaluated as `-(x^2)` and `-2^2` is `-4`. The exponent can be
+/// negative, as in `2^-1`, which is `2^(-1)`.
 ///
 /// An exception of type [ExpressionParserException] is thrown if the expression
 /// is malformed. This parser is also able to recognize some constants:
@@ -109,144 +110,96 @@ final class ExpressionParser {
 
   /// A "cached" instance of a parser that is used to evaluate expressions.
   static final Parser<_Evaluator> _parser = () {
-    final builder = ExpressionBuilder<_Evaluator>()
-      // This primitive is fundamental as it recognizes real numbers from
-      // the input. The number is converted once, when the expression is
-      // parsed, rather than every time the expression is evaluated. Numbers
-      // are always parsed as 'double' so that products and powers of
-      // integers don't overflow.
-      ..primitive(
-        digit()
-            .plus()
-            .seq(char('.').seq(digit().plus()).optional())
-            .flatten()
-            .trim()
-            .map((value) {
-              final number = double.parse(value);
-              return (_) => number;
-            }),
-      )
-      // Recognize the 'x' variable
-      ..primitive(
-        char('x').trim().map(
-          (_) =>
-              (value) => value,
-        ),
-      )
-      // Constants
-      ..primitive(
-        char('e').trim().map(
-          (_) =>
-              (value) => math.e,
-        ),
-      )
-      ..primitive(
-        string('pi').trim().map(
-          (_) =>
-              (value) => math.pi,
-        ),
-      )
-      ..primitive(
-        string('sqrt2').trim().map(
-          (_) =>
-              (value) => math.sqrt2,
-        ),
-      )
-      ..primitive(
-        string('sqrt3').trim().map(
-          (_) =>
-              (value) => _sqrt3,
-        ),
-      )
-      ..primitive(
-        string('G').trim().map(
-          (_) =>
-              (value) => _g,
-        ),
-      );
+    final builder = ExpressionBuilder<_Evaluator>();
 
-    // Enable the parentheses
-    builder.group()
-      ..wrapper(char('(').trim(), char(')').trim(), (_, a, _) => a)
-      // Adding various mathematical operators
-      ..wrapper(
-        string('sqrt(').trim(),
-        char(')').trim(),
-        (_, a, _) =>
-            (value) => math.sqrt(a(value)),
-      )
-      ..wrapper(
-        string('abs(').trim(),
-        char(')').trim(),
-        (_, a, _) =>
-            (value) => a(value).abs(),
-      )
-      ..wrapper(
-        string('sin(').trim(),
-        char(')').trim(),
-        (_, a, _) =>
-            (value) => math.sin(a(value)),
-      )
-      ..wrapper(
-        string('cos(').trim(),
-        char(')').trim(),
-        (_, a, _) =>
-            (value) => math.cos(a(value)),
-      )
-      ..wrapper(
-        string('tan(').trim(),
-        char(')').trim(),
-        (_, a, _) =>
-            (value) => math.tan(a(value)),
-      )
-      ..wrapper(
-        string('log(').trim(),
-        char(')').trim(),
-        (_, a, _) =>
-            (value) => math.log(a(value)),
-      )
-      ..wrapper(
-        string('acos(').trim(),
-        char(')').trim(),
-        (_, a, _) =>
-            (value) => math.acos(a(value)),
-      )
-      ..wrapper(
-        string('asin(').trim(),
-        char(')').trim(),
-        (_, a, _) =>
-            (value) => math.asin(a(value)),
-      )
-      ..wrapper(
-        string('atan(').trim(),
-        char(')').trim(),
-        (_, a, _) =>
-            (value) => math.atan(a(value)),
-      )
-      ..wrapper(
-        string('csc(').trim(),
-        char(')').trim(),
-        (_, a, _) =>
-            (value) => 1 / math.sin(a(value)),
-      )
-      ..wrapper(
-        string('sec(').trim(),
-        char(')').trim(),
-        (_, a, _) =>
-            (value) => 1 / math.cos(a(value)),
-      );
+    // The functions recognized by the parser
+    final functions = <String, double Function(double)>{
+      'sqrt': math.sqrt,
+      'abs': (value) => value.abs(),
+      'sin': math.sin,
+      'cos': math.cos,
+      'tan': math.tan,
+      'log': math.log,
+      'acos': math.acos,
+      'asin': math.asin,
+      'atan': math.atan,
+      'csc': (value) => 1 / math.sin(value),
+      'sec': (value) => 1 / math.cos(value),
+    };
+
+    // The parentheses and the functions, whose argument is a whole
+    // expression. They're tried before the constants, so that 'sqrt(' is
+    // never read as the 'sqrt2' constant.
+    final wrappers = [
+      builder.loopback.skip(before: char('(').trim(), after: char(')').trim()),
+      ...functions.entries.map(
+        (entry) => builder.loopback
+            .skip(
+              before: string('${entry.key}(').trim(),
+              after: char(')').trim(),
+            )
+            .map<_Evaluator>(
+              (a) =>
+                  (value) => entry.value(a(value)),
+            ),
+      ),
+    ];
+
+    // This primitive is fundamental as it recognizes real numbers from the
+    // input. The number is converted once, when the expression is parsed,
+    // rather than every time the expression is evaluated. Numbers are always
+    // parsed as 'double' so that products and powers of integers don't
+    // overflow.
+    final number = digit()
+        .plus()
+        .seq(char('.').seq(digit().plus()).optional())
+        .flatten()
+        .trim()
+        .map<_Evaluator>((value) {
+          final number = double.parse(value);
+          return (_) => number;
+        });
+
+    // The 'x' variable and the constants
+    final names = <Parser<_Evaluator>>[
+      char('x').trim().map(
+        (_) =>
+            (value) => value,
+      ),
+      char('e').trim().map(
+        (_) =>
+            (_) => math.e,
+      ),
+      string('pi').trim().map(
+        (_) =>
+            (_) => math.pi,
+      ),
+      string('sqrt2').trim().map(
+        (_) =>
+            (_) => math.sqrt2,
+      ),
+      string('sqrt3').trim().map(
+        (_) =>
+            (_) => _sqrt3,
+      ),
+      string('G').trim().map(
+        (_) =>
+            (_) => _g,
+      ),
+    ];
+
+    // The negations and the powers, where the power binds more tightly
+    builder.primitive(
+      signedPowerParser<_Evaluator>(
+        atom: [...wrappers, number, ...names].toChoiceParser(),
+        power: (a, b) =>
+            (value) => math.pow(a(value), b(value)).toDouble(),
+        negate: (a) =>
+            (value) => -a(value),
+      ),
+    );
 
     // Defining operations among operators.
-    builder.group().prefix(
-      char('-').trim(),
-      (_, a) =>
-          (value) => -a(value),
-    );
-    builder.group().right(
-      char('^').trim(),
-      (a, _, b) =>
-          (value) => math.pow(a(value), b(value)).toDouble(),
-    );
     builder.group()
       ..left(
         char('*').trim(),

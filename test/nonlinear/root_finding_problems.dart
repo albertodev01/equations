@@ -55,9 +55,7 @@ final class OpenProblem {
   /// The root reached from [x0].
   final double root;
 
-  /// The second initial guess of the secant method, computed as SciPy does
-  /// when it's not given: `x0 * (1 + 1e-4) + 1e-4` (or `- 1e-4` when `x0` is
-  /// negative).
+  /// The second initial guess of the secant method.
   double get x1 => x0 * (1 + 1.0e-4) + (x0 >= 0 ? 1.0e-4 : -1.0e-4);
 
   @override

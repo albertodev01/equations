@@ -3,6 +3,8 @@
 ///  - solving polynomial equations and inequalities;
 ///  - solve nonlinear equations;
 ///  - solve systems of nonlinear equations;
+///  - solve ordinary differential equations and systems of them, both
+///    initial value problems and boundary value problems;
 ///  - solve linear systems of equations.
 ///
 /// In addition, you can also find utilities to work with:
@@ -47,6 +49,21 @@ export 'src/nonlinear_system/nonlinear_system.dart';
 export 'src/nonlinear_system/types/broyden.dart';
 export 'src/nonlinear_system/types/levenberg_marquardt.dart';
 export 'src/nonlinear_system/types/newton_system.dart';
+export 'src/ode/bvp/bvp_solver.dart';
+export 'src/ode/bvp/types/shooting_method.dart';
+export 'src/ode/ode_solution.dart' show OdeSolution;
+export 'src/ode/ode_solver.dart';
+export 'src/ode/types/adaptive_methods/bogacki_shampine.dart';
+export 'src/ode/types/adaptive_methods/dormand_prince.dart';
+export 'src/ode/types/adaptive_methods/rosenbrock23.dart';
+export 'src/ode/types/adaptive_methods/runge_kutta_fehlberg.dart';
+export 'src/ode/types/adaptive_ode_solver.dart';
+export 'src/ode/types/fixed_step_methods/backward_euler.dart';
+export 'src/ode/types/fixed_step_methods/explicit_euler.dart';
+export 'src/ode/types/fixed_step_methods/heun.dart';
+export 'src/ode/types/fixed_step_methods/midpoint_method.dart';
+export 'src/ode/types/fixed_step_methods/runge_kutta4.dart';
+export 'src/ode/types/fixed_step_ode_solver.dart';
 export 'src/system/system.dart';
 export 'src/system/types/cholesky.dart';
 export 'src/system/types/gauss.dart';
@@ -67,6 +84,7 @@ export 'src/utils/exceptions/types/matrix_exception.dart';
 export 'src/utils/exceptions/types/nonlinear_exception.dart';
 export 'src/utils/exceptions/types/nonlinear_system_exception.dart';
 export 'src/utils/exceptions/types/numerical_integration_exception.dart';
+export 'src/utils/exceptions/types/ode_exception.dart';
 export 'src/utils/exceptions/types/parser_exception.dart';
 export 'src/utils/exceptions/types/poly_long_division_exception.dart';
 export 'src/utils/exceptions/types/system_solver_exception.dart';
