@@ -111,7 +111,7 @@ Functions are parsed by `ExpressionParser`, which supports `+`, `-`, `*`, `/`, `
 print(const ExpressionParser().evaluateOn('sqrt(x)+2*x', 4)); // 10.0
 ```
 
-> **Note:** Multiplication always needs the `*` symbol (write `2*x`, not `2x`), and negation binds more tightly than the power, so `-x^2` means `(-x)^2`. Write `-(x^2)` instead.
+> **Note:** Multiplication always needs the `*` symbol (write `2*x`, not `2x`). As usual in math, the power binds more tightly than the negation, so `-x^2` means `-(x^2)`: write `(-x)^2` to square a negative value.
 
 ## Systems of equations
 
@@ -414,7 +414,7 @@ print(sine.evaluateAt(1)); // [0.8414713184580537, 0.5403025172187612], sin(1) a
 
 ```dart
 final lower = ShootingMethod(
-  equations: ['v', '-(e^y)'],
+  equations: ['v', '-e^y'],
   variables: ['y', 'v'],
   startValues: [0, null],
   endValues: [0, null],
@@ -423,7 +423,7 @@ final lower = ShootingMethod(
 ).solve();
 
 final upper = ShootingMethod(
-  equations: ['v', '-(e^y)'],
+  equations: ['v', '-e^y'],
   variables: ['y', 'v'],
   startValues: [0, null],
   endValues: [0, null],

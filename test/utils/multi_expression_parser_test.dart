@@ -53,14 +53,38 @@ void main() {
       expect(parser.evaluateOn('x*10^19', [2]), equals(2.0e19));
     });
 
-    test('Negation binds more tightly than the power', () {
+    test('The power binds more tightly than the negation', () {
       final parser = MultiExpressionParser(variables: ['x', 'y']);
 
-      expect(parser.evaluateOn('-x^2', [3, 0]), equals(9));
+      expect(parser.evaluateOn('-x^2', [3, 0]), equals(-9));
+      expect(parser.evaluateOn('(-x)^2', [3, 0]), equals(9));
       expect(parser.evaluateOn('-(x^2)', [3, 0]), equals(-9));
       expect(parser.evaluateOn('0 - x^2', [3, 0]), equals(-9));
+      expect(parser.evaluateOn('-e^x', [0, 0]), equals(-1));
+      expect(
+        parser.evaluateOn('-sin(x)^2', [1, 0]),
+        equals(-math.pow(math.sin(1), 2)),
+      );
+      expect(parser.evaluateOn('y - -x^2', [3, 1]), equals(10));
+      expect(parser.evaluateOn('--x^2', [3, 0]), equals(9));
+      expect(parser.evaluateOn('2*-x^2', [3, 0]), equals(-18));
+      expect(parser.evaluateOn('-x^2*y', [3, 2]), equals(-18));
+    });
+
+    test('The exponent can be negative', () {
+      final parser = MultiExpressionParser(variables: ['x', 'y']);
+
       expect(parser.evaluateOn('2^-x', [1, 0]), equals(0.5));
+      expect(parser.evaluateOn('2^-x^2', [2, 0]), equals(1 / 16));
+      expect(parser.evaluateOn('-2^-x', [1, 0]), equals(-0.5));
+      expect(parser.evaluateOn('x^-y*x', [2, 1]), equals(1));
+    });
+
+    test('The power is right-associative', () {
+      final parser = MultiExpressionParser(variables: ['x', 'y']);
+
       expect(parser.evaluateOn('x^y^x', [2, 3]), equals(512));
+      expect(parser.evaluateOn('x^-y^x', [2, 3]), equals(math.pow(2, -9)));
     });
 
     test('Agrees with ExpressionParser on functions of x only', () {

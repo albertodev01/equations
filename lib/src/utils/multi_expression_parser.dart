@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:equations/equations.dart';
+import 'package:equations/src/utils/signed_power_parser.dart';
 import 'package:petitparser/petitparser.dart';
 
 /// A parsed expression: a function that evaluates the expression when the
@@ -52,13 +53,14 @@ typedef _Evaluator = double Function(List<double> values);
 /// precedence:
 ///
 ///   1. parentheses and functions (`sqrt(...)`, `sin(...)`, ...)
-///   2. negation (`-`)
-///   3. power (`^`), which is right-associative: `2^3^2` is `2^(3^2)`
+///   2. power (`^`), which is right-associative: `2^3^2` is `2^(3^2)`
+///   3. negation (`-`)
 ///   4. product (`*`) and division (`/`), from left to right
 ///   5. sum (`+`) and difference (`-`), from left to right
 ///
-/// Note that negation binds more tightly than the power, so `-x^2` is
-/// evaluated as `(-x)^2`. Use `-(x^2)` or `0 - x^2` to negate a power.
+/// As usual in math, the power binds more tightly than the negation, so
+/// `-x^2` is evaluated as `-(x^2)`. The exponent can be negative, as in
+/// `2^-x`, which is `2^(-x)`.
 ///
 /// This parser is also able to recognize some constants:
 ///
@@ -201,70 +203,72 @@ final class MultiExpressionParser {
 
   /// Builds the parser of the expressions.
   Parser<_Evaluator> _buildParser() {
-    final builder = ExpressionBuilder<_Evaluator>()
-      // This primitive recognizes real numbers. The number is converted once,
-      // when the expression is parsed, rather than every time the expression
-      // is evaluated. Numbers are always parsed as 'double' so that products
-      // and powers of integers don't overflow.
-      ..primitive(
-        digit()
-            .plus()
-            .seq(char('.').seq(digit().plus()).optional())
-            .flatten()
-            .trim()
-            .map((value) {
-              final number = double.parse(value);
-              return (_) => number;
-            }),
-      )
-      // This primitive recognizes variables and constants. The whole name is
-      // read before checking it, so a name is never split in two parts (for
-      // example, 'x10' is never read as 'x1' followed by '0').
-      ..primitive(
-        seq2(letter(), word().star())
-            .flatten()
-            .trim()
-            .where(
-              (name) =>
-                  _indices.containsKey(name) || _constants.containsKey(name),
-              message: 'variable or constant expected',
+    final builder = ExpressionBuilder<_Evaluator>();
+
+    // The functions and the parentheses, whose argument is a whole expression.
+    // They're tried before the names, so that 'sqrt(' is never read as a
+    // name.
+    final wrappers = [
+      ..._functions.entries.map(
+        (entry) => builder.loopback
+            .skip(
+              before: string('${entry.key}(').trim(),
+              after: char(')').trim(),
             )
-            .map((name) {
-              final index = _indices[name];
+            .map<_Evaluator>(
+              (a) =>
+                  (values) => entry.value(a(values)),
+            ),
+      ),
+      builder.loopback.skip(before: char('(').trim(), after: char(')').trim()),
+    ];
 
-              if (index != null) {
-                return (values) => values[index];
-              }
+    // This parser recognizes real numbers. The number is converted once, when
+    // the expression is parsed, rather than every time the expression is
+    // evaluated. Numbers are always parsed as 'double' so that products and
+    // powers of integers don't overflow.
+    final number = digit()
+        .plus()
+        .seq(char('.').seq(digit().plus()).optional())
+        .flatten()
+        .trim()
+        .map<_Evaluator>((value) {
+          final number = double.parse(value);
+          return (_) => number;
+        });
 
-              final constant = _constants[name]!;
-              return (_) => constant;
-            }),
-      );
+    // This parser recognizes variables and constants. The whole name is read
+    // before checking it, so a name is never split in two parts (for example,
+    // 'x10' is never read as 'x1' followed by '0').
+    final name = seq2(letter(), word().star())
+        .flatten()
+        .trim()
+        .where(
+          (name) => _indices.containsKey(name) || _constants.containsKey(name),
+          message: 'variable or constant expected',
+        )
+        .map<_Evaluator>((name) {
+          final index = _indices[name];
 
-    // Enable the parentheses and the functions
-    final functions = builder.group()
-      ..wrapper(char('(').trim(), char(')').trim(), (_, a, _) => a);
+          if (index != null) {
+            return (values) => values[index];
+          }
 
-    for (final MapEntry(key: name, value: function) in _functions.entries) {
-      functions.wrapper(
-        string('$name(').trim(),
-        char(')').trim(),
-        (_, a, _) =>
-            (values) => function(a(values)),
-      );
-    }
+          final constant = _constants[name]!;
+          return (_) => constant;
+        });
 
-    // Defining operations among operators.
-    builder.group().prefix(
-      char('-').trim(),
-      (_, a) =>
-          (values) => -a(values),
+    // The negations and the powers, where the power binds more tightly
+    builder.primitive(
+      signedPowerParser<_Evaluator>(
+        atom: [...wrappers, number, name].toChoiceParser(),
+        power: (a, b) =>
+            (values) => math.pow(a(values), b(values)).toDouble(),
+        negate: (a) =>
+            (values) => -a(values),
+      ),
     );
-    builder.group().right(
-      char('^').trim(),
-      (a, _, b) =>
-          (values) => math.pow(a(values), b(values)).toDouble(),
-    );
+
     builder.group()
       ..left(
         char('*').trim(),

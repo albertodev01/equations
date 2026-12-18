@@ -49,7 +49,7 @@ void main() {
       // A step of y' = -y^2 from y(0) = 1 with h = 1 solves z = 1 - z^2,
       // whose positive root is (sqrt(5) - 1) / 2
       final OdeSolution(:values) = BackwardEuler(
-        equations: ['-(y^2)'],
+        equations: ['-y^2'],
         variables: ['y'],
         initialValues: [1],
         start: 0,

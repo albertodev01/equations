@@ -1,5 +1,6 @@
 ## 7.2.0
 
+ - **BREAKING**: In `ExpressionParser` and `MultiExpressionParser`, the power now binds more tightly than the negation, as usual in math: `-x^2` is `-(x^2)` (it was `(-x)^2`) and `-2^2` is `-4` (it was `4`). Negative exponents still work, so `2^-x` is `2^(-x)`. Write `(-x)^2` for the old behavior
  - Added `OdeSolver` types to solve initial value problems for ordinary differential equations `y' = f(t, y)`, either a single equation or a system (higher-order equations can be rewritten as first-order systems). The equations are strings parsed by `MultiExpressionParser`
  - Added the `FixedStepOdeSolver` types, which use steps of the same size: `ExplicitEuler` (order 1), `Heun` (order 2), `MidpointMethod` (order 2) and `RungeKutta4` (order 4)
  - Added the `AdaptiveOdeSolver` types, which choose the size of each step to satisfy a relative and an absolute tolerance: `BogackiShampine` (order 3), `RungeKuttaFehlberg` (order 4) and `DormandPrince` (order 5)

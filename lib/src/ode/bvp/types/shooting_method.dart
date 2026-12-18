@@ -31,9 +31,8 @@ const _maxHalvings = 10;
 ///    to 10 times, which makes the method more robust when the initial guess
 ///    is far from the solution;
 ///  - the iterations stop when every residual satisfies
-///    `|r_i| <= tolerance * (1 + |endValues[i]|)`, or when the Newton step
-///    becomes smaller than `tolerance` (relative to the start values) because
-///    the residuals can't be reduced further.
+///    `|r_i| <= tolerance * (1 + |endValues[i]|)`. The method never returns
+///    a solution whose residuals are larger than that.
 ///
 /// For a linear problem (whose equations are linear in the variables), the
 /// residuals are linear in `s` and the method converges in one iteration.
@@ -48,8 +47,9 @@ const _maxHalvings = 10;
 /// The shooting method works well on short intervals. When the equations have
 /// solutions that grow very quickly (such as `exp(50 * t)`), a small change
 /// of the start values causes a huge change of the end values: the residuals
-/// can't be computed accurately, and the method may not converge or the
-/// initial value problem may overflow.
+/// can't be computed accurately, and [solve] throws an [OdeException] because
+/// it can't reduce them below [tolerance] (or the initial value problem may
+/// overflow).
 ///
 /// A nonlinear problem may have more than one solution: the method finds the
 /// one closest to [initialGuess], if it converges.
@@ -218,7 +218,10 @@ final class ShootingMethod extends BvpSolver {
   ///     the boundary value problem has no solution or infinitely many
   ///     solutions near the current guess, or
   ///   - Newton's method doesn't converge within [maxIterations] iterations,
-  ///     or the Newton step can't reduce the residuals.
+  ///     or the Newton step (halved up to 10 times) can't reduce the
+  ///     residuals, which happens when the problem is ill-conditioned or when
+  ///     [tolerance] can't be reached with the accuracy of the initial value
+  ///     problems.
   @override
   OdeSolution solve() {
     final unknowns = Iterable<int>.generate(
@@ -308,29 +311,19 @@ final class ShootingMethod extends BvpSolver {
         }
       }
 
-      final isStepSmall = Iterable<int>.generate(
-        guess.length,
-      ).every((j) => step[j].abs() <= tolerance * (1 + guess[j].abs()));
-
       if (next == null) {
-        // The residuals can't be reduced: they're as small as the accuracy of
-        // the initial value problems allows, or the method is stuck.
-        if (isStepSmall) {
-          return withEvaluations(current.solution, evaluations);
-        }
-
         throw OdeException(
           "Newton's method couldn't reduce the residuals of the boundary "
           'conditions (${current.residuals}) with the start values $guess. '
-          'Try with a different initial guess.',
+          'The problem may be ill-conditioned (for example, when its '
+          'solutions grow very quickly), or the tolerance may be smaller than '
+          'the accuracy of the initial value problems. Try with a different '
+          'initial guess, a larger tolerance, or smaller tolerances of the '
+          'initial value problems.',
         );
       }
 
       current = next;
-
-      if (isStepSmall) {
-        return withEvaluations(current.solution, evaluations);
-      }
     }
 
     if (norm(current.residuals) <= tolerance) {

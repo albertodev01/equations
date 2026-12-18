@@ -3,8 +3,8 @@ import 'dart:math' as math;
 import 'package:equations/equations.dart';
 import 'package:test/test.dart';
 
-import '../../double_approximation_matcher.dart';
-import '../../ode/ode_test_utils.dart';
+import '../../../double_approximation_matcher.dart';
+import '../../ode_test_utils.dart';
 
 double _cosh(double x) => (math.exp(x) + math.exp(-x)) / 2;
 
@@ -228,10 +228,11 @@ void main() {
     });
 
     test('Problem with fast growing solutions', () {
-      // y'' = 2500 * y with y(0) = 1 and y(1) = 0. The solution is about
-      // exp(-50 * t), and the other solutions grow like exp(50 * t)
+      // y'' = 100 * y with y(0) = 1 and y(1) = 0. The solution is
+      // sinh(10 * (1 - t)) / sinh(10), so y'(0) = -10 / tanh(10), and the
+      // other solutions grow like exp(10 * t)
       final OdeSolution(:values) = ShootingMethod(
-        equations: ['v', '2500*y'],
+        equations: ['v', '100*y'],
         variables: ['y', 'v'],
         startValues: [1, null],
         endValues: [0, null],
@@ -239,7 +240,69 @@ void main() {
         end: 1,
       ).solve();
 
-      expectValues(values.first, [1, -50], precision: 1e-6);
+      expectValues(values.first, [1, -10 / _tanh(10)], precision: 1e-9);
+      expect(values.last.first, const MoreOrLessEquals(0, precision: 1e-6));
+    });
+
+    test('Throws when the solutions grow too quickly', () {
+      // y'' = 2500 * y with y(0) = 1 and y(1) = 0, whose solution has
+      // y'(0) = -50 / tanh(50), which is -50 in double precision. A change
+      // of y'(0) by a single ulp changes y(1) by about 3e5, so y(1) can't be
+      // made close to zero
+      expect(
+        () => ShootingMethod(
+          equations: ['v', '2500*y'],
+          variables: ['y', 'v'],
+          startValues: [1, null],
+          endValues: [0, null],
+          start: 0,
+          end: 1,
+        ).solve(),
+        throwsA(
+          isA<OdeException>().having(
+            (exception) => exception.message,
+            'message',
+            startsWith(
+              "Newton's method couldn't reduce the residuals of the boundary "
+              'conditions',
+            ),
+          ),
+        ),
+      );
+    });
+
+    test('Halves the Newton step when the shot cannot be integrated', () {
+      // y'' = (y')^2 with y(0) = 0 and y(1) = 3, whose solution is
+      // -log(1 - c * t) with c = 1 - e^-3. The first Newton step from c = 0
+      // is about c = 3, whose solution has a singularity at t = 1/3, so the
+      // step is halved until it can be integrated
+      final OdeSolution(:values) = ShootingMethod(
+        equations: ['v', 'v^2'],
+        variables: ['y', 'v'],
+        startValues: [0, null],
+        endValues: [3, null],
+        start: 0,
+        end: 1,
+      ).solve();
+
+      expectValues(values.first, [0, 1 - math.exp(-3)], precision: 1e-6);
+      expect(values.last.first, const MoreOrLessEquals(3, precision: 4e-6));
+    });
+
+    test('Converges on the last iteration', () {
+      // A linear problem converges with a single Newton step, which is the
+      // only iteration allowed
+      final OdeSolution(:values) = ShootingMethod(
+        equations: ['v', '-y'],
+        variables: ['y', 'v'],
+        startValues: [0, null],
+        endValues: [1, null],
+        start: 0,
+        end: math.pi / 2,
+        maxIterations: 1,
+      ).solve();
+
+      expectValues(values.first, [0, 1], precision: 1e-6);
     });
 
     test("Throws when Newton's method doesn't converge", () {
@@ -302,6 +365,59 @@ void main() {
 
       expectValues(values.first, [0, 0]);
       expectValues(values.last, [0, 0]);
+    });
+
+    test('Throws when the Jacobian matrix is singular', () {
+      // p' = 0, q' = 0, w' = p + q and u' = p + q, with w(0) = u(0) = 0 and
+      // w(1) = u(1) = 1: both conditions only depend on p + q, so the
+      // columns of the Jacobian matrix are equal
+      expect(
+        () => ShootingMethod(
+          equations: ['0', '0', 'p + q', 'p + q'],
+          variables: ['p', 'q', 'w', 'u'],
+          startValues: [null, null, 0, 0],
+          endValues: [null, null, 1, 1],
+          start: 0,
+          end: 1,
+        ).solve(),
+        throwsA(
+          isA<OdeException>().having(
+            (exception) => exception.message,
+            'message',
+            startsWith(
+              'The Jacobian matrix of the boundary conditions is singular at '
+              'the start values [0.0, 0.0]',
+            ),
+          ),
+        ),
+      );
+    });
+
+    test('Throws when a shot of the Jacobian cannot be integrated', () {
+      // The solution of v' = v^2 with v(0) = c is c / (1 - c * t), which has
+      // a singularity at t = 1/c. It's defined on [0, 1] when c = 0.99999,
+      // but not when c is increased to approximate the Jacobian matrix
+      expect(
+        () => ShootingMethod(
+          equations: ['v', 'v^2'],
+          variables: ['y', 'v'],
+          startValues: [0, null],
+          endValues: [1, null],
+          start: 0,
+          end: 1,
+          initialGuess: [0.99999],
+        ).solve(),
+        throwsA(
+          isA<OdeException>().having(
+            (exception) => exception.message,
+            'message',
+            startsWith(
+              "The initial value problem couldn't be solved with the start "
+              'values [1.00009',
+            ),
+          ),
+        ),
+      );
     });
 
     test('Throws when the initial guess cannot be integrated', () {
