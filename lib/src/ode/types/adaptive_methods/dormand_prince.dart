@@ -41,6 +41,6 @@ final class DormandPrince extends AdaptiveOdeSolver {
   });
 
   @override
-  OdeResult solve() =>
+  OdeSolution solve() =>
       adaptiveSolve(this, pair: EmbeddedButcherTableau.dormandPrince);
 }

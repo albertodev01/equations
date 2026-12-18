@@ -36,6 +36,6 @@ final class MidpointMethod extends FixedStepOdeSolver {
   });
 
   @override
-  OdeResult solve() =>
+  OdeSolution solve() =>
       fixedStepSolve(this, stepper: ButcherTableau.midpoint.step);
 }

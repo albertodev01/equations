@@ -48,6 +48,7 @@ export 'src/nonlinear_system/nonlinear_system.dart';
 export 'src/nonlinear_system/types/broyden.dart';
 export 'src/nonlinear_system/types/levenberg_marquardt.dart';
 export 'src/nonlinear_system/types/newton_system.dart';
+export 'src/ode/ode_solution.dart' show OdeSolution;
 export 'src/ode/ode_solver.dart';
 export 'src/ode/types/adaptive_methods/bogacki_shampine.dart';
 export 'src/ode/types/adaptive_methods/dormand_prince.dart';

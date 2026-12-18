@@ -35,5 +35,6 @@ final class Heun extends FixedStepOdeSolver {
   });
 
   @override
-  OdeResult solve() => fixedStepSolve(this, stepper: ButcherTableau.heun.step);
+  OdeSolution solve() =>
+      fixedStepSolve(this, stepper: ButcherTableau.heun.step);
 }

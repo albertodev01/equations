@@ -23,12 +23,14 @@ final class EmbeddedButcherTableau {
   ///
   /// The [order] is the order of the weights of [tableau], and
   /// [embeddedOrder] is the order of [embeddedWeights], which must have the
-  /// same length of the weights of [tableau].
+  /// same length of the weights of [tableau]. The optional [denseOutput]
+  /// contains the coefficients of a continuous extension of [tableau].
   const new({
     required this.tableau,
     required this.embeddedWeights,
     required this.order,
     required this.embeddedOrder,
+    this.denseOutput,
   });
 
   /// The Bogacki-Shampine 3(2) pair, which continues with the third-order
@@ -113,6 +115,48 @@ final class EmbeddedButcherTableau {
     ],
     order: 5,
     embeddedOrder: 4,
+    // The continuous extension of order 4 by Shampine, described by Hairer,
+    // Norsett and Wanner in "Solving Ordinary Differential Equations I",
+    // section II.6, in the form used by SciPy's RK45.
+    denseOutput: [
+      [
+        1,
+        -8048581381 / 2820520608,
+        8663915743 / 2820520608,
+        -12715105075 / 11282082432,
+      ],
+      [0, 0, 0, 0],
+      [
+        0,
+        131558114200 / 32700410799,
+        -68118460800 / 10900136933,
+        87487479700 / 32700410799,
+      ],
+      [
+        0,
+        -1754552775 / 470086768,
+        14199869525 / 1410260304,
+        -10690763975 / 1880347072,
+      ],
+      [
+        0,
+        127303824393 / 49829197408,
+        -318862633887 / 49829197408,
+        701980252875 / 199316789632,
+      ],
+      [
+        0,
+        -282668133 / 205662961,
+        2019193451 / 616988883,
+        -1453857185 / 822651844,
+      ],
+      [
+        0,
+        40617522 / 29380423,
+        -110615467 / 29380423,
+        69997945 / 29380423,
+      ],
+    ],
   );
 
   /// The method used to continue the integration.
@@ -126,6 +170,21 @@ final class EmbeddedButcherTableau {
 
   /// The order of the solution given by [embeddedWeights].
   final int embeddedOrder;
+
+  /// The coefficients of the continuous extension of [tableau], or `null` if
+  /// the pair doesn't have one.
+  ///
+  /// The i-th row contains the coefficients `d_i1, ..., d_im` of the weight
+  ///
+  /// ```none
+  /// b_i(s) = d_i1 * s + d_i2 * s^2 + ... + d_im * s^m
+  /// ```
+  ///
+  /// so that `y + h * (b_1(s) * k_1 + ... + b_s(s) * k_s)` approximates the
+  /// solution at `t + s * h`, for `0 <= s <= 1`, from the slopes of a step of
+  /// size `h` from `(t, y)`. When `s = 1`, the weights are the weights of
+  /// [tableau].
+  final List<List<double>>? denseOutput;
 
   /// The order of the error estimate, which is the lower of [order] and
   /// [embeddedOrder]: the estimated error of a step of size `h` is
@@ -146,6 +205,32 @@ final class EmbeddedButcherTableau {
         Iterable<int>.generate(
           lastRow.length,
         ).every((j) => lastRow[j] == weights[j]);
+  }
+
+  /// Returns the vectors `q_j = h * (d_1j * k_1 + ... + d_sj * k_s)`, for
+  /// `j = 1, ..., m`, of a step of size [stepSize] with the given [slopes],
+  /// so that the solution at `t + s * h` is `y + s * q_1 + ... + s^m * q_m`.
+  ///
+  /// This must only be called when [denseOutput] is not `null`.
+  List<List<double>> denseCoefficients({
+    required List<List<double>> slopes,
+    required double stepSize,
+  }) {
+    final coefficients = denseOutput!;
+
+    return List<List<double>>.generate(
+      coefficients.first.length,
+      (j) => List<double>.generate(slopes.first.length, (k) {
+        var sum = 0.0;
+        for (var i = 0; i < coefficients.length; ++i) {
+          if (coefficients[i][j] != 0) {
+            sum += coefficients[i][j] * slopes[i][k];
+          }
+        }
+
+        return stepSize * sum;
+      }),
+    );
   }
 
   /// Returns the error estimate `e` of a step of size [stepSize], given its

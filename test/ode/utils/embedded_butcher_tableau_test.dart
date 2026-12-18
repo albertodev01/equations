@@ -131,6 +131,75 @@ void main() {
       }
     });
 
+    test('Only Dormand-Prince has a dense output', () {
+      expect(EmbeddedButcherTableau.bogackiShampine.denseOutput, isNull);
+      expect(EmbeddedButcherTableau.rungeKuttaFehlberg.denseOutput, isNull);
+      expect(EmbeddedButcherTableau.dormandPrince.denseOutput, hasLength(7));
+    });
+
+    test('Dormand-Prince: the dense output at s = 1 is the solution', () {
+      const pair = EmbeddedButcherTableau.dormandPrince;
+      final weights = pair.denseOutput!
+          .map((row) => row.fold<double>(0, (sum, d) => sum + d))
+          .toList();
+
+      expectValues(weights, pair.tableau.b, precision: 1e-15);
+    });
+
+    test('Dormand-Prince: the dense output has order 4', () {
+      // The weights b_i(s) on a step of size h are a Runge-Kutta method on a
+      // step of size s * h, whose coefficients are a_ij / s, c_i / s and
+      // b_i(s) / s: this method must have order 4 for each s
+      const pair = EmbeddedButcherTableau.dormandPrince;
+
+      for (final s in [0.25, 0.5, 0.75]) {
+        final scaled = ButcherTableau(
+          a: pair.tableau.a
+              .map((row) => row.map((value) => value / s).toList())
+              .toList(),
+          b: pair.tableau.b,
+          c: pair.tableau.c.map((value) => value / s).toList(),
+        );
+        final weights = pair.denseOutput!.map((row) {
+          var sum = 0.0;
+          for (var j = row.length - 1; j >= 0; --j) {
+            sum = sum * s + row[j];
+          }
+
+          return sum;
+        }).toList();
+
+        expectOrder(scaled, weights, 4);
+      }
+    });
+
+    test('Dense coefficients', () {
+      // With equal slopes, the solution is a straight line: y + s * h * k
+      final linear = EmbeddedButcherTableau.dormandPrince.denseCoefficients(
+        slopes: List.generate(7, (_) => [1, -2]),
+        stepSize: 0.5,
+      );
+
+      expect(linear, hasLength(4));
+      expectValues(linear[0], [0.5, -1]);
+      expectValues(linear[1], [0, 0]);
+      expectValues(linear[2], [0, 0]);
+      expectValues(linear[3], [0, 0]);
+
+      // Only the first slope: q_j = h * d_1j * k_1
+      final first = EmbeddedButcherTableau.dormandPrince.denseCoefficients(
+        slopes: List.generate(7, (i) => [if (i == 0) 1 else 0]),
+        stepSize: 2,
+      );
+
+      expectValues(
+        first.map((q) => q.first).toList(),
+        EmbeddedButcherTableau.dormandPrince.denseOutput!.first
+            .map((d) => 2 * d)
+            .toList(),
+      );
+    });
+
     test('Error estimate', () {
       // b - b* = [-5/72, 1/12, 1/9, -1/8]
       final error = EmbeddedButcherTableau.bogackiShampine.errorEstimate(

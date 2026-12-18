@@ -18,12 +18,12 @@ void main() {
         end: 1,
       );
 
-      final (:times, :values, :evaluations) = solver.solve();
+      final OdeSolution(:times, :values, :evaluations) = solver.solve();
 
       expect(solver.steps, equals(100));
       expect(times, hasLength(101));
       expect(values, hasLength(101));
-      expect(evaluations, equals(200));
+      expect(evaluations, equals(2 * 100 + 1));
       expectValues(values.first, [1, 0]);
       expectValues(
         values.last,
@@ -34,7 +34,7 @@ void main() {
 
     test("A single step of y' = y", () {
       // From y(0) = 1, a method of order p gives the Taylor polynomial of e
-      final (:times, :values, :evaluations) = Heun(
+      final OdeSolution(:times, :values, :evaluations) = Heun(
         equations: ['y'],
         variables: ['y'],
         initialValues: [1],
@@ -44,13 +44,13 @@ void main() {
       ).solve();
 
       expect(times, orderedEquals([0, 1]));
-      expect(evaluations, equals(2));
+      expect(evaluations, equals(2 + 1));
       expect(values.last.first, const MoreOrLessEquals(2.5, precision: 1e-15));
     });
 
     test("A single step of y' = t", () {
       // The exact solution from y(0) = 0 is t^2 / 2
-      final (times: _, :values, evaluations: _) = Heun(
+      final OdeSolution(:values) = Heun(
         equations: ['t'],
         variables: ['y'],
         initialValues: [0],

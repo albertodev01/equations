@@ -41,6 +41,6 @@ final class RungeKutta4 extends FixedStepOdeSolver {
   });
 
   @override
-  OdeResult solve() =>
+  OdeSolution solve() =>
       fixedStepSolve(this, stepper: ButcherTableau.rungeKutta4.step);
 }

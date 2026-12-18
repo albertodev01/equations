@@ -9,7 +9,7 @@ void main() {
   group('BogackiShampine', () {
     test('Smoke test', () {
       // The harmonic oscillator x'' = -x, whose solution is x(t) = cos(t)
-      final (:times, :values, :evaluations) = BogackiShampine(
+      final OdeSolution(:times, :values, :evaluations) = BogackiShampine(
         equations: ['v', '-x'],
         variables: ['x', 'v'],
         initialValues: [1, 0],
@@ -32,7 +32,7 @@ void main() {
       var previousSteps = 0;
 
       for (final tolerance in [1e-4, 1e-7, 1e-10]) {
-        final (:times, :values, evaluations: _) = BogackiShampine(
+        final OdeSolution(:times, :values) = BogackiShampine(
           equations: ['-2*t*y'],
           variables: ['y'],
           initialValues: [1],
@@ -56,7 +56,7 @@ void main() {
     test('Evaluations per step', () {
       // The error of y' = 1 is zero, so no step is rejected: the steps are
       // 0.01, 0.05, 0.25 and then the remaining 0.69
-      final (:times, values: _, :evaluations) = BogackiShampine(
+      final OdeSolution(:times, :evaluations) = BogackiShampine(
         equations: ['1'],
         variables: ['y'],
         initialValues: [0],

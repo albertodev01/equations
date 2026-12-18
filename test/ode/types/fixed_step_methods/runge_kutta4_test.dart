@@ -18,12 +18,12 @@ void main() {
         end: 1,
       );
 
-      final (:times, :values, :evaluations) = solver.solve();
+      final OdeSolution(:times, :values, :evaluations) = solver.solve();
 
       expect(solver.steps, equals(100));
       expect(times, hasLength(101));
       expect(values, hasLength(101));
-      expect(evaluations, equals(400));
+      expect(evaluations, equals(4 * 100 + 1));
       expectValues(values.first, [1, 0]);
       expectValues(
         values.last,
@@ -34,7 +34,7 @@ void main() {
 
     test("A single step of y' = y", () {
       // From y(0) = 1, a method of order p gives the Taylor polynomial of e
-      final (:times, :values, :evaluations) = RungeKutta4(
+      final OdeSolution(:times, :values, :evaluations) = RungeKutta4(
         equations: ['y'],
         variables: ['y'],
         initialValues: [1],
@@ -44,7 +44,7 @@ void main() {
       ).solve();
 
       expect(times, orderedEquals([0, 1]));
-      expect(evaluations, equals(4));
+      expect(evaluations, equals(4 + 1));
       expect(
         values.last.first,
         const MoreOrLessEquals(
@@ -56,7 +56,7 @@ void main() {
 
     test("A single step of y' = t", () {
       // The exact solution from y(0) = 0 is t^2 / 2
-      final (times: _, :values, evaluations: _) = RungeKutta4(
+      final OdeSolution(:values) = RungeKutta4(
         equations: ['t'],
         variables: ['y'],
         initialValues: [0],
@@ -76,7 +76,7 @@ void main() {
 
     test('Exact for polynomials of degree 3 that only depend on t', () {
       // The exact solution from y(0) = 0 is t^4 - t^2 + t
-      final (times: _, :values, evaluations: _) = RungeKutta4(
+      final OdeSolution(:values) = RungeKutta4(
         equations: ['4*t^3 - 2*t + 1'],
         variables: ['y'],
         initialValues: [0],
@@ -119,7 +119,7 @@ void main() {
       double conserved(List<double> point) =>
           point[0] - math.log(point[0]) + point[1] - math.log(point[1]);
 
-      final (times: _, :values, evaluations: _) = RungeKutta4(
+      final OdeSolution(:values) = RungeKutta4(
         equations: ['x - x*y', 'x*y - y'],
         variables: ['x', 'y'],
         initialValues: [2, 1],

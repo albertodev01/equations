@@ -43,6 +43,6 @@ final class RungeKuttaFehlberg extends AdaptiveOdeSolver {
   });
 
   @override
-  OdeResult solve() =>
+  OdeSolution solve() =>
       adaptiveSolve(this, pair: EmbeddedButcherTableau.rungeKuttaFehlberg);
 }

@@ -14,11 +14,11 @@ final class _SingleStepSolver extends OdeSolver {
   });
 
   @override
-  OdeResult solve() {
+  OdeSolution solve() {
     final slopes = evaluateOn(start, initialValues);
     final step = end - start;
 
-    return (
+    return OdeSolution(
       times: [start, end],
       values: [
         initialValues,
@@ -27,6 +27,7 @@ final class _SingleStepSolver extends OdeSolver {
           (i) => initialValues[i] + step * slopes[i],
         ),
       ],
+      derivatives: [slopes, slopes],
       evaluations: 1,
     );
   }
@@ -42,8 +43,12 @@ final class _OtherSolver extends OdeSolver {
   }) : super(start: 0, end: 1);
 
   @override
-  OdeResult solve() =>
-      (times: [start], values: [initialValues], evaluations: 0);
+  OdeSolution solve() => OdeSolution(
+    times: [start, end],
+    values: [initialValues, initialValues],
+    derivatives: [initialValues, initialValues],
+    evaluations: 0,
+  );
 }
 
 void main() {
@@ -63,7 +68,7 @@ void main() {
       expect(solver.end, equals(0.5));
       expect(solver.timeVariable, equals('t'));
 
-      final (:times, :values, :evaluations) = solver.solve();
+      final OdeSolution(:times, :values, :evaluations) = solver.solve();
 
       expect(times, orderedEquals([0.0, 0.5]));
       expect(values.first, orderedEquals([1.0, 0.0]));

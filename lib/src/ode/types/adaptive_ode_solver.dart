@@ -12,9 +12,10 @@ import 'package:equations/equations.dart';
 ///  - otherwise, the step is rejected and tried again with a shorter step.
 ///
 /// As a consequence, the steps are short where the solution changes quickly
-/// and long where it is smooth, and the times of the returned [OdeResult] are
-/// not equally spaced. The first time is [start] and the last one is exactly
-/// [end].
+/// and long where it is smooth, and the times of the returned [OdeSolution]
+/// are not equally spaced. The first time is [start] and the last one is
+/// exactly [end]. Use [OdeSolution.evaluateAt] to get the solution at any
+/// other time.
 ///
 /// The error of each step is compared with
 ///

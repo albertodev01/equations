@@ -23,7 +23,7 @@ void main() {
     });
 
     test('The times go from the start to the end', () {
-      final (:times, :values, evaluations: _) = BogackiShampine(
+      final OdeSolution(:times, :values) = BogackiShampine(
         equations: ['v', '-x'],
         variables: ['x', 'v'],
         initialValues: [1, 0],
@@ -41,7 +41,7 @@ void main() {
 
     test('Integrates backwards when the end is smaller than the start', () {
       // y' = y with y(1) = e, so y(0) = 1
-      final (:times, :values, evaluations: _) = RungeKuttaFehlberg(
+      final OdeSolution(:times, :values) = RungeKuttaFehlberg(
         equations: ['y'],
         variables: ['y'],
         initialValues: [math.e],
@@ -57,8 +57,55 @@ void main() {
       expectValues(values.last, [1], precision: 1e-5);
     });
 
+    test('The derivatives are the equations at each time', () {
+      final solvers = [
+        BogackiShampine.new,
+        RungeKuttaFehlberg.new,
+        DormandPrince.new,
+      ];
+
+      for (final create in solvers) {
+        final solver = create(
+          equations: ['x - x*y', 'x*y - y'],
+          variables: ['x', 'y'],
+          initialValues: [2, 1],
+          start: 0,
+          end: 5,
+        );
+        final OdeSolution(:times, :values, :derivatives) = solver.solve();
+
+        expect(derivatives, hasLength(times.length));
+        for (var i = 0; i < times.length; ++i) {
+          expectValues(
+            derivatives[i],
+            solver.evaluateOn(times[i], values[i]),
+          );
+        }
+      }
+    });
+
+    test('Interpolates the solution between the times', () {
+      // y' = -2 * t * y with y(0) = 1, so y = exp(-t^2)
+      for (final (start, end) in [(0.0, 2.0), (2.0, 0.0)]) {
+        final solution = DormandPrince(
+          equations: ['-2*t*y'],
+          variables: ['y'],
+          initialValues: [math.exp(-start * start)],
+          start: start,
+          end: end,
+        ).solve();
+
+        for (var n = 1; n < 20; ++n) {
+          final t = n * 0.1;
+          expectValues(solution.evaluateAt(t), [
+            math.exp(-t * t),
+          ], precision: 1e-5);
+        }
+      }
+    });
+
     test('Uses the initial step size', () {
-      final (:times, values: _, evaluations: _) = DormandPrince(
+      final OdeSolution(:times) = DormandPrince(
         equations: ['cos(t)'],
         variables: ['y'],
         initialValues: [0],

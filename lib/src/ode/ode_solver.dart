@@ -1,24 +1,6 @@
 import 'package:equations/equations.dart';
 import 'package:equations/src/nonlinear_system/utils/nonlinear_system_utils.dart';
 
-/// The result of [OdeSolver.solve]:
-///
-///  - `times` contains the values of the independent variable at which the
-///    solution has been computed. The first one is [OdeSolver.start] and the
-///    last one is [OdeSolver.end];
-///  - `values` contains the solution at each time: `values[i]` has a value
-///    for each variable (in the same order of [OdeSolver.variables]) at
-///    `times[i]`, so it is a list with a single value when there is a single
-///    equation. The first item is equal to [OdeSolver.initialValues];
-///  - `evaluations` is the number of times the equations have been evaluated
-///    (each evaluation computes all the equations at a single point), which
-///    measures the cost of the algorithm.
-typedef OdeResult = ({
-  List<double> times,
-  List<List<double>> values,
-  int evaluations,
-});
-
 /// {@template ode_solver}
 /// An abstract class that represents an initial value problem for a single
 /// ordinary differential equation (ODE) or for a system of ODEs, which can be
@@ -48,8 +30,8 @@ typedef OdeResult = ({
 ///   timeVariable: 'x',
 /// );
 ///
-/// final (:times, :values, evaluations: _) = solver.solve();
-/// print(values.last); // [1.0], the exact solution is y = x^2
+/// final solution = solver.solve();
+/// print(solution.values.last); // [1.0], the exact solution is y = x^2
 /// ```
 ///
 /// ## A system of equations
@@ -77,8 +59,8 @@ typedef OdeResult = ({
 ///   steps: 1000,
 /// );
 ///
-/// final (:times, :values, evaluations: _) = solver.solve();
-/// final (x, y) = (values.last[0], values.last[1]);
+/// final solution = solver.solve();
+/// final [x, y] = solution.values.last;
 /// ```
 ///
 /// A single equation is just a system with `n = 1`, so everything that
@@ -101,9 +83,22 @@ typedef OdeResult = ({
 ///   steps: 100,
 /// );
 ///
-/// final (:times, :values, evaluations: _) = solver.solve();
+/// final solution = solver.solve();
 /// // About [0.5403, -0.8415], which is [cos(1), -sin(1)]
-/// print(values.last);
+/// print(solution.values.last);
+/// ```
+///
+/// ## The solution
+///
+/// The [solve] method returns an [OdeSolution], which contains the times at
+/// which the solution has been computed, the values and the derivatives of
+/// the variables at those times, and the number of evaluations of the
+/// equations. The solution at any other time between [start] and [end] is
+/// interpolated by [OdeSolution.evaluateAt]:
+///
+/// ```dart
+/// // About [0.8776, -0.4794], which is [cos(0.5), -sin(0.5)]
+/// print(solution.evaluateAt(0.5));
 /// ```
 ///
 /// ## Syntax and direction
@@ -301,6 +296,6 @@ abstract base class OdeSolver {
         .toList();
   }
 
-  /// Solves the system from [start] to [end] and returns an [OdeResult].
-  OdeResult solve();
+  /// Solves the system from [start] to [end] and returns an [OdeSolution].
+  OdeSolution solve();
 }

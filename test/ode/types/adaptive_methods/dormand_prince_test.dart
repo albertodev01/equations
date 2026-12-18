@@ -10,7 +10,7 @@ void main() {
   group('DormandPrince', () {
     test('Smoke test', () {
       // The harmonic oscillator x'' = -x, whose solution is x(t) = cos(t)
-      final (:times, :values, :evaluations) = DormandPrince(
+      final OdeSolution(:times, :values, :evaluations) = DormandPrince(
         equations: ['v', '-x'],
         variables: ['x', 'v'],
         initialValues: [1, 0],
@@ -33,7 +33,7 @@ void main() {
       var previousSteps = 0;
 
       for (final tolerance in [1e-4, 1e-7, 1e-10]) {
-        final (:times, :values, evaluations: _) = DormandPrince(
+        final OdeSolution(:times, :values) = DormandPrince(
           equations: ['-2*t*y'],
           variables: ['y'],
           initialValues: [1],
@@ -57,7 +57,7 @@ void main() {
     test('Evaluations per step', () {
       // The error of y' = 1 is zero, so no step is rejected: the steps are
       // 0.01, 0.05, 0.25 and then the remaining 0.69
-      final (:times, values: _, :evaluations) = DormandPrince(
+      final OdeSolution(:times, :evaluations) = DormandPrince(
         equations: ['1'],
         variables: ['y'],
         initialValues: [0],
@@ -106,7 +106,7 @@ void main() {
       double conserved(List<double> point) =>
           point[0] - math.log(point[0]) + point[1] - math.log(point[1]);
 
-      final (times: _, :values, evaluations: _) = DormandPrince(
+      final OdeSolution(:values) = DormandPrince(
         equations: ['x - x*y', 'x*y - y'],
         variables: ['x', 'y'],
         initialValues: [2, 1],
@@ -128,7 +128,7 @@ void main() {
       // The solution of y' = -1000 * (y - cos(t)) quickly gets close to
       // cos(t), which is smooth, but the step size must stay below about
       // 3.3 / 1000 to keep the method stable
-      final (:times, :values, evaluations: _) = DormandPrince(
+      final OdeSolution(:times, :values) = DormandPrince(
         equations: ['-1000*(y - cos(t))'],
         variables: ['y'],
         initialValues: [0],

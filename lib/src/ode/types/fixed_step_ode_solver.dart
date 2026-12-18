@@ -9,8 +9,11 @@ import 'package:equations/equations.dart';
 /// ```
 ///
 /// and compute the solution at `t_n = start + n * h`, for
-/// `n = 0, 1, ..., steps`. The returned [OdeResult] has `steps + 1` times,
-/// the first one is [start] and the last one is exactly [end].
+/// `n = 0, 1, ..., steps`. The returned [OdeSolution] has `steps + 1` times,
+/// the first one is [start] and the last one is exactly [end]. A method with
+/// `s` stages evaluates the equations `s * steps + 1` times: the derivative at
+/// each time is also the first stage of the next step, and it is evaluated
+/// once more at [end].
 ///
 /// The error of a method of order `p` is proportional to `h^p`, so doubling
 /// the number of steps divides it by about `2^p`. The accuracy depends on the

@@ -150,12 +150,14 @@ final class ButcherTableau {
   });
 
   /// Makes a step of size [stepSize] from [values] at [time] and returns the
-  /// values at `time + stepSize`.
+  /// values at `time + stepSize`. The optional [firstSlope] is passed to
+  /// [slopes].
   List<double> step({
     required OdeFunction function,
     required double time,
     required List<double> values,
     required double stepSize,
+    List<double>? firstSlope,
   }) => combine(
     values: values,
     slopes: slopes(
@@ -163,6 +165,7 @@ final class ButcherTableau {
       time: time,
       values: values,
       stepSize: stepSize,
+      firstSlope: firstSlope,
     ),
     weights: b,
     stepSize: stepSize,

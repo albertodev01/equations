@@ -18,12 +18,12 @@ void main() {
         end: 1,
       );
 
-      final (:times, :values, :evaluations) = solver.solve();
+      final OdeSolution(:times, :values, :evaluations) = solver.solve();
 
       expect(solver.steps, equals(100));
       expect(times, hasLength(101));
       expect(values, hasLength(101));
-      expect(evaluations, equals(100));
+      expect(evaluations, equals(100 + 1));
       expectValues(values.first, [1, 0]);
       expectValues(
         values.last,
@@ -34,7 +34,7 @@ void main() {
 
     test("A single step of y' = y", () {
       // From y(0) = 1, a method of order p gives the Taylor polynomial of e
-      final (:times, :values, :evaluations) = ExplicitEuler(
+      final OdeSolution(:times, :values, :evaluations) = ExplicitEuler(
         equations: ['y'],
         variables: ['y'],
         initialValues: [1],
@@ -44,13 +44,13 @@ void main() {
       ).solve();
 
       expect(times, orderedEquals([0, 1]));
-      expect(evaluations, equals(1));
+      expect(evaluations, equals(1 + 1));
       expect(values.last.first, const MoreOrLessEquals(2, precision: 1e-15));
     });
 
     test("A single step of y' = t", () {
       // The exact solution from y(0) = 0 is t^2 / 2
-      final (times: _, :values, evaluations: _) = ExplicitEuler(
+      final OdeSolution(:values) = ExplicitEuler(
         equations: ['t'],
         variables: ['y'],
         initialValues: [0],
@@ -70,7 +70,7 @@ void main() {
 
     test('Grows with large steps when the solution decays', () {
       // y' = -10 * y needs h < 0.2: with h = 0.25, |1 - 10h| = 1.5 > 1
-      final (times: _, :values, evaluations: _) = ExplicitEuler(
+      final OdeSolution(:values) = ExplicitEuler(
         equations: ['-10*y'],
         variables: ['y'],
         initialValues: [1],

@@ -36,5 +36,6 @@ final class ExplicitEuler extends FixedStepOdeSolver {
   });
 
   @override
-  OdeResult solve() => fixedStepSolve(this, stepper: ButcherTableau.euler.step);
+  OdeSolution solve() =>
+      fixedStepSolve(this, stepper: ButcherTableau.euler.step);
 }

@@ -9,7 +9,7 @@ import '../ode_test_utils.dart';
 void main() {
   group('FixedStepOdeSolver', () {
     test('The times are equally spaced and the last one is the end', () {
-      final (:times, :values, evaluations: _) = RungeKutta4(
+      final OdeSolution(:times, :values) = RungeKutta4(
         equations: ['1'],
         variables: ['y'],
         initialValues: [0],
@@ -32,7 +32,7 @@ void main() {
 
     test('Integrates backwards when the end is smaller than the start', () {
       // y' = y with y(1) = e, so y(0) = 1
-      final (:times, :values, evaluations: _) = RungeKutta4(
+      final OdeSolution(:times, :values) = RungeKutta4(
         equations: ['y'],
         variables: ['y'],
         initialValues: [math.e],
@@ -45,6 +45,42 @@ void main() {
       expect(times.last, equals(0));
       expect(times[1], lessThan(times[0]));
       expectValues(values.last, [1], precision: 1e-8);
+    });
+
+    test('The derivatives are the equations at each time', () {
+      final solver = RungeKutta4(
+        equations: ['x - x*y', 'x*y - y'],
+        variables: ['x', 'y'],
+        initialValues: [2, 1],
+        start: 0,
+        end: 2,
+        steps: 20,
+      );
+      final OdeSolution(:times, :values, :derivatives) = solver.solve();
+
+      expect(derivatives, hasLength(times.length));
+      for (var i = 0; i < times.length; ++i) {
+        expectValues(derivatives[i], solver.evaluateOn(times[i], values[i]));
+      }
+    });
+
+    test('Interpolates the solution between the times', () {
+      // x' = v and v' = -x, so x = cos(t) and v = -sin(t)
+      final solution = RungeKutta4(
+        equations: ['v', '-x'],
+        variables: ['x', 'v'],
+        initialValues: [1, 0],
+        start: 0,
+        end: 1,
+        steps: 20,
+      ).solve();
+
+      for (final t in [0.01, 0.33, 0.5, 0.71, 0.99]) {
+        expectValues(solution.evaluateAt(t), [
+          math.cos(t),
+          -math.sin(t),
+        ], precision: 1e-7);
+      }
     });
 
     test('Throws when the solution is not finite', () {

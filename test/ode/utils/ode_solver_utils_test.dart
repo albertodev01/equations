@@ -22,9 +22,14 @@ void main() {
     );
 
     test('Calls the stepper once per step with the right arguments', () {
-      final calls = <(double, List<double>, double)>[];
+      final calls = <(double, List<double>, double, List<double>)>[];
 
-      final (:times, :values, :evaluations) = fixedStepSolve(
+      final OdeSolution(
+        :times,
+        :values,
+        :derivatives,
+        :evaluations,
+      ) = fixedStepSolve(
         solver,
         stepper:
             ({
@@ -32,8 +37,9 @@ void main() {
               required time,
               required values,
               required stepSize,
+              required firstSlope,
             }) {
-              calls.add((time, values, stepSize));
+              calls.add((time, values, stepSize, firstSlope));
               return [values[0] + 1, time];
             },
       );
@@ -41,16 +47,29 @@ void main() {
       expect(times, orderedEquals([0, 0.25, 0.5, 0.75, 1]));
       expect(calls.map((call) => call.$1), orderedEquals(times.take(4)));
       expect(calls.map((call) => call.$3), everyElement(equals(0.25)));
-      expect(calls.map((call) => call.$2), orderedEquals(values.take(4)));
+      expect(
+        calls.map((call) => call.$2).toList(),
+        equals(values.take(4).toList()),
+      );
+      expect(
+        calls.map((call) => call.$4).toList(),
+        equals(derivatives.take(4).toList()),
+      );
 
       expect(values, hasLength(5));
       expectValues(values.first, [0, 0]);
       expectValues(values.last, [4, 0.75]);
-      expect(evaluations, isZero);
+
+      // The derivatives of x and y are 1 and s, evaluated once at each time
+      expect(derivatives, hasLength(5));
+      for (var i = 0; i < times.length; ++i) {
+        expectValues(derivatives[i], [1, times[i]]);
+      }
+      expect(evaluations, equals(5));
     });
 
     test('Counts the evaluations of the equations', () {
-      final (times: _, :values, :evaluations) = fixedStepSolve(
+      final OdeSolution(:values, :evaluations) = fixedStepSolve(
         solver,
         stepper:
             ({
@@ -58,6 +77,7 @@ void main() {
               required time,
               required values,
               required stepSize,
+              required firstSlope,
             }) {
               function(time, values);
               function(time, values);
@@ -65,17 +85,18 @@ void main() {
             },
       );
 
-      expect(evaluations, equals(12));
+      // 3 evaluations per step and one at each of the 5 times
+      expect(evaluations, equals(12 + 5));
       expectValues(values.last, [1, 1]);
     });
 
-    test('The initial values are copied', () {
-      final (times: _, :values, evaluations: _) = fixedStepSolve(
+    test('The solution cannot be modified', () {
+      final OdeSolution(:values) = fixedStepSolve(
         solver,
         stepper: ButcherTableau.euler.step,
       );
 
-      values.first[0] = 10;
+      expect(() => values.first[0] = 10, throwsUnsupportedError);
       expect(solver.initialValues, orderedEquals([0, 0]));
     });
 
@@ -88,6 +109,7 @@ void main() {
             required time,
             required values,
             required stepSize,
+            required firstSlope,
           }) => time < 0.5 ? values : [double.nan, 0],
         ),
         throwsA(
@@ -230,7 +252,7 @@ void main() {
 
       for (final MapEntry(key: pair, value: evaluationsPerStep)
           in pairs.entries) {
-        final (:times, :values, :evaluations) = adaptiveSolve(
+        final OdeSolution(:times, :values, :evaluations) = adaptiveSolve(
           solver,
           pair: pair,
         );
@@ -243,7 +265,7 @@ void main() {
     });
 
     test('The last step is extended by up to 1%', () {
-      final (:times, values: _, :evaluations) = adaptiveSolve(
+      final OdeSolution(:times, :evaluations) = adaptiveSolve(
         DormandPrince(
           equations: ['1'],
           variables: ['y'],
@@ -259,8 +281,43 @@ void main() {
       expect(evaluations, equals(7));
     });
 
+    test('Interpolates with the dense output of the pair', () {
+      // The same pair without dense output, which uses Hermite interpolation
+      const dormandPrince = EmbeddedButcherTableau.dormandPrince;
+      final hermite = EmbeddedButcherTableau(
+        tableau: dormandPrince.tableau,
+        embeddedWeights: dormandPrince.embeddedWeights,
+        order: dormandPrince.order,
+        embeddedOrder: dormandPrince.embeddedOrder,
+      );
+      final solver = DormandPrince(
+        equations: ['-2*t*y'],
+        variables: ['y'],
+        initialValues: [1],
+        start: 0,
+        end: 2,
+      );
+
+      // The maximum error of the interpolation, y = exp(-t^2)
+      double maximumError(OdeSolution solution) =>
+          List<double>.generate(201, (i) => i / 100)
+              .map(
+                (t) => (solution.evaluateAt(t).first - math.exp(-t * t)).abs(),
+              )
+              .reduce(math.max);
+
+      final dense = adaptiveSolve(solver, pair: dormandPrince);
+      final cubic = adaptiveSolve(solver, pair: hermite);
+
+      // Same steps, different interpolation
+      expect(dense.times, orderedEquals(cubic.times));
+      expect(dense.evaluations, equals(cubic.evaluations));
+      expect(maximumError(dense), lessThan(1e-5));
+      expect(maximumError(cubic), greaterThan(10 * maximumError(dense)));
+    });
+
     test('Rejects the steps that are too long', () {
-      final (:times, :values, evaluations: _) = adaptiveSolve(
+      final OdeSolution(:times, :values) = adaptiveSolve(
         DormandPrince(
           equations: ['-2*t*y'],
           variables: ['y'],

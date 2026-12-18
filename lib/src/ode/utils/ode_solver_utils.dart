@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:equations/equations.dart';
+import 'package:equations/src/ode/ode_solution.dart';
 import 'package:equations/src/ode/utils/butcher_tableau.dart';
 import 'package:equations/src/ode/utils/embedded_butcher_tableau.dart';
 
@@ -18,13 +19,14 @@ const _minimumFactor = 0.2;
 const _maximumFactor = 5.0;
 
 /// Makes a step of a fixed-step method: given the right-hand side [function],
-/// the current [time] and [values], and the [stepSize], it returns the values
-/// at `time + stepSize`.
+/// the current [time] and [values], the [stepSize] and the [firstSlope]
+/// `f(time, values)`, it returns the values at `time + stepSize`.
 typedef OdeStepper = List<double> Function({
   required OdeFunction function,
   required double time,
   required List<double> values,
   required double stepSize,
+  required List<double> firstSlope,
 });
 
 /// Solves the given [solver] by making [FixedStepOdeSolver.steps] steps with
@@ -32,12 +34,16 @@ typedef OdeStepper = List<double> Function({
 ///
 /// The times are `start + n * h`, where `h = (end - start) / steps`, except
 /// for the last one which is exactly `end`. Each step goes from one time to
-/// the next one, so the step size is `h` up to rounding errors. The number of
-/// evaluations counts every call to [OdeSolver.evaluateOn] made by [stepper].
+/// the next one, so the step size is `h` up to rounding errors.
+///
+/// The derivatives are evaluated once at each time, and the derivative at the
+/// start of a step is passed to [stepper] as its first slope. The number of
+/// evaluations counts these `steps + 1` evaluations and every call to
+/// [OdeSolver.evaluateOn] made by [stepper].
 ///
 /// Throws an [OdeException] if the values computed by a step are NaN or
 /// infinite.
-OdeResult fixedStepSolve(
+OdeSolution fixedStepSolve(
   FixedStepOdeSolver solver, {
   required OdeStepper stepper,
 }) {
@@ -54,6 +60,7 @@ OdeResult fixedStepSolve(
     (n) => n == steps ? solver.end : solver.start + n * stepSize,
   );
   final values = [List<double>.of(solver.initialValues)];
+  final derivatives = [function(times.first, values.first)];
 
   for (var n = 0; n < steps; ++n) {
     final next = stepper(
@@ -61,6 +68,7 @@ OdeResult fixedStepSolve(
       time: times[n],
       values: values[n],
       stepSize: times[n + 1] - times[n],
+      firstSlope: derivatives[n],
     );
 
     if (!next.every((value) => value.isFinite)) {
@@ -73,9 +81,15 @@ OdeResult fixedStepSolve(
     }
 
     values.add(next);
+    derivatives.add(function(times[n + 1], next));
   }
 
-  return (times: times, values: values, evaluations: evaluations);
+  return OdeSolution(
+    times: times,
+    values: values,
+    derivatives: derivatives,
+    evaluations: evaluations,
+  );
 }
 
 /// Returns the root mean square of `error_i / scale_i`, where
@@ -189,14 +203,20 @@ double initialStepSize({
 /// extended by up to 1% to avoid a last step that is much shorter than the
 /// previous ones.
 ///
-/// When the pair is "first same as last", the last slope of an accepted step
-/// is reused as the first slope of the next step.
+/// The slope at the end of each accepted step is the derivative of the
+/// solution at that time, and it is also the first slope of the next step.
+/// When the pair is "first same as last", it is the last slope of the step,
+/// so it costs no evaluation.
+///
+/// When the pair has a [EmbeddedButcherTableau.denseOutput], the returned
+/// solution is interpolated with it (see [denseOdeSolution]). Otherwise, it
+/// uses cubic Hermite interpolation.
 ///
 /// Throws an [OdeException] if the equations can't be evaluated at the
 /// initial values, if the step size becomes smaller than
 /// `16 * epsilon * max(|t|, |end - start|)`, or if the number of attempted
 /// steps reaches [AdaptiveOdeSolver.maxSteps].
-OdeResult adaptiveSolve(
+OdeSolution adaptiveSolve(
   AdaptiveOdeSolver solver, {
   required EmbeddedButcherTableau pair,
 }) {
@@ -225,6 +245,8 @@ OdeResult adaptiveSolve(
 
   final times = [time];
   final trajectory = [values];
+  final derivatives = [slope];
+  final denseOutput = <List<List<double>>>[];
   var stepSize =
       solver.initialStepSize ??
       initialStepSize(
@@ -293,6 +315,10 @@ OdeResult adaptiveSolve(
       times.add(time);
       trajectory.add(values);
       slope = pair.firstSameAsLast ? slopes.last : function(time, values);
+      derivatives.add(slope);
+      if (pair.denseOutput != null) {
+        denseOutput.add(pair.denseCoefficients(slopes: slopes, stepSize: step));
+      }
 
       final largestFactor = rejected ? 1.0 : _maximumFactor;
       final factor = error == 0
@@ -316,5 +342,20 @@ OdeResult adaptiveSolve(
     }
   }
 
-  return (times: times, values: trajectory, evaluations: evaluations);
+  if (pair.denseOutput == null) {
+    return OdeSolution(
+      times: times,
+      values: trajectory,
+      derivatives: derivatives,
+      evaluations: evaluations,
+    );
+  }
+
+  return denseOdeSolution(
+    times: times,
+    values: trajectory,
+    derivatives: derivatives,
+    evaluations: evaluations,
+    denseOutput: denseOutput,
+  );
 }
