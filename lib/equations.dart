@@ -3,9 +3,9 @@
 ///  - solving polynomial equations and inequalities;
 ///  - solve nonlinear equations;
 ///  - solve systems of nonlinear equations;
-///  - solve ordinary differential equations
+///  - solve ordinary differential equations and systems of them, both
+///    initial value problems and boundary value problems;
 ///  - solve linear systems of equations.
-///  - solve a system of ordinary differential equations
 ///
 /// In addition, you can also find utilities to work with:
 ///
@@ -22,6 +22,8 @@ export 'src/algebraic/utils/algebraic_inequality.dart';
 export 'src/algebraic/utils/algebraic_inequality_solver.dart';
 export 'src/algebraic/utils/polynomial_long_division.dart';
 export 'src/algebraic/utils/sylvester_matrix.dart';
+export 'src/bvp/bvp_solver.dart';
+export 'src/bvp/types/shooting_method.dart';
 export 'src/integral/numerical_integration.dart';
 export 'src/integral/types/adaptive_quadrature.dart';
 export 'src/integral/types/intervals_integration.dart';
@@ -53,8 +55,10 @@ export 'src/ode/ode_solution.dart' show OdeSolution;
 export 'src/ode/ode_solver.dart';
 export 'src/ode/types/adaptive_methods/bogacki_shampine.dart';
 export 'src/ode/types/adaptive_methods/dormand_prince.dart';
+export 'src/ode/types/adaptive_methods/rosenbrock23.dart';
 export 'src/ode/types/adaptive_methods/runge_kutta_fehlberg.dart';
 export 'src/ode/types/adaptive_ode_solver.dart';
+export 'src/ode/types/fixed_step_methods/backward_euler.dart';
 export 'src/ode/types/fixed_step_methods/explicit_euler.dart';
 export 'src/ode/types/fixed_step_methods/heun.dart';
 export 'src/ode/types/fixed_step_methods/midpoint_method.dart';

@@ -265,3 +265,17 @@ OdeSolution denseOdeSolution({
     denseOutput: List.unmodifiable(denseOutput),
   );
 }
+
+/// Returns a copy of [solution] whose number of evaluations is [evaluations],
+/// with the same interpolation. This function is not exported by the
+/// package: it's used by the solvers that solve many initial value problems
+/// to get a single solution, such as [ShootingMethod], to count all their
+/// evaluations.
+OdeSolution withEvaluations(OdeSolution solution, int evaluations) =>
+    OdeSolution._(
+      times: solution.times,
+      values: solution.values,
+      derivatives: solution.derivatives,
+      evaluations: evaluations,
+      denseOutput: solution._denseOutput,
+    );

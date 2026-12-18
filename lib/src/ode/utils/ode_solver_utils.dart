@@ -185,40 +185,129 @@ double initialStepSize({
   return stepSize.isFinite ? stepSize : firstGuess;
 }
 
+/// The result of a step attempted by an [AdaptiveStepper]:
+///
+///  - `values` contains the values at the end of the step;
+///  - `error` is an estimate of the local error of `values`, for each
+///    variable;
+///  - `endSlope` is the derivative at the end of the step, `f(t + h, values)`,
+///    when the method computed it anyway, or `null` when it must be evaluated
+///    after the step is accepted;
+///  - `denseCoefficients` contains the vectors `q_1, ..., q_m` of the
+///    polynomial `y + s * q_1 + ... + s^m * q_m` that interpolates the
+///    solution on the step, or `null` to use cubic Hermite interpolation.
+typedef AdaptiveStepResult = ({
+  List<double> values,
+  List<double> error,
+  List<double>? endSlope,
+  List<List<double>>? denseCoefficients,
+});
+
+/// Attempts a step of an adaptive method: given the right-hand side
+/// [function], the current [time] and [values], the (signed) [stepSize] and
+/// the [firstSlope] `f(time, values)`, it returns the values at
+/// `time + stepSize` with an estimate of their error.
+///
+/// After a rejected step, the next attempt starts from the same [time] and
+/// [values] with a shorter [stepSize].
+typedef AdaptiveStepper = AdaptiveStepResult Function({
+  required OdeFunction function,
+  required double time,
+  required List<double> values,
+  required double stepSize,
+  required List<double> firstSlope,
+});
+
 /// Solves the given [solver] with the embedded Runge-Kutta [pair], choosing
 /// the size of each step so that the error estimate of the pair satisfies
-/// the tolerances of [solver].
+/// the tolerances of [solver]. See [adaptiveSolveWith] for the details.
+///
+/// When the pair is "first same as last", the last slope of a step is the
+/// first slope of the next step, so it costs no evaluation. When the pair has
+/// a [EmbeddedButcherTableau.denseOutput], the returned solution is
+/// interpolated with it (see [denseOdeSolution]). Otherwise, it uses cubic
+/// Hermite interpolation.
+OdeSolution adaptiveSolve(
+  AdaptiveOdeSolver solver, {
+  required EmbeddedButcherTableau pair,
+}) {
+  final tableau = pair.tableau;
+
+  return adaptiveSolveWith(
+    solver,
+    order: pair.order,
+    errorOrder: pair.errorOrder,
+    stepper:
+        ({
+          required function,
+          required time,
+          required values,
+          required stepSize,
+          required firstSlope,
+        }) {
+          final slopes = tableau.slopes(
+            function: function,
+            time: time,
+            values: values,
+            stepSize: stepSize,
+            firstSlope: firstSlope,
+          );
+
+          return (
+            values: ButcherTableau.combine(
+              values: values,
+              slopes: slopes,
+              weights: tableau.b,
+              stepSize: stepSize,
+            ),
+            error: pair.errorEstimate(slopes: slopes, stepSize: stepSize),
+            endSlope: pair.firstSameAsLast ? slopes.last : null,
+            denseCoefficients: pair.denseOutput == null
+                ? null
+                : pair.denseCoefficients(slopes: slopes, stepSize: stepSize),
+          );
+        },
+  );
+}
+
+/// Solves the given [solver] with the steps made by [stepper], choosing the
+/// size of each step so that its error estimate satisfies the tolerances of
+/// [solver]. The [order] is the order of the method, which is used to
+/// estimate the first step size, and [errorOrder] is the order of the error
+/// estimate: the estimated error of a step of size `h` is proportional to
+/// `h^(errorOrder + 1)`.
 ///
 /// After each step, the step size is multiplied by
 ///
 /// ```none
-/// 0.9 * err^(-1 / (q + 1))
+/// 0.9 * err^(-1 / (errorOrder + 1))
 /// ```
 ///
-/// where `err` is the [scaledErrorNorm] of the error estimate and `q` is the
-/// [EmbeddedButcherTableau.errorOrder]. The factor is kept between 0.2 and 5,
-/// and it's never larger than 1 right after a rejected step. A step is
-/// rejected when `err > 1` or when the new values are not finite. The step is
-/// shortened so that the last one ends exactly at [OdeSolver.end], and it's
-/// extended by up to 1% to avoid a last step that is much shorter than the
-/// previous ones.
+/// where `err` is the [scaledErrorNorm] of the error estimate. The factor is
+/// kept between 0.2 and 5, and it's never larger than 1 right after a
+/// rejected step. A step is rejected when `err > 1` or when the new values
+/// are not finite. The step is shortened so that the last one ends exactly at
+/// [OdeSolver.end], and it's extended by up to 1% to avoid a last step that
+/// is much shorter than the previous ones.
 ///
 /// The slope at the end of each accepted step is the derivative of the
 /// solution at that time, and it is also the first slope of the next step.
-/// When the pair is "first same as last", it is the last slope of the step,
-/// so it costs no evaluation.
+/// It's evaluated once per accepted step, unless the step returned it as its
+/// `endSlope`.
 ///
-/// When the pair has a [EmbeddedButcherTableau.denseOutput], the returned
-/// solution is interpolated with it (see [denseOdeSolution]). Otherwise, it
-/// uses cubic Hermite interpolation.
+/// When every step returns its `denseCoefficients`, the returned solution is
+/// interpolated with them (see [denseOdeSolution]). Otherwise, it uses cubic
+/// Hermite interpolation.
 ///
 /// Throws an [OdeException] if the equations can't be evaluated at the
 /// initial values, if the step size becomes smaller than
 /// `16 * epsilon * max(|t|, |end - start|)`, or if the number of attempted
 /// steps reaches [AdaptiveOdeSolver.maxSteps].
-OdeSolution adaptiveSolve(
+OdeSolution adaptiveSolveWith(
   AdaptiveOdeSolver solver, {
-  required EmbeddedButcherTableau pair,
+  required AdaptiveStepper stepper,
+  required int order,
+  required int errorOrder,
 }) {
   var evaluations = 0;
   List<double> function(double time, List<double> values) {
@@ -226,10 +315,9 @@ OdeSolution adaptiveSolve(
     return solver.evaluateOn(time, values);
   }
 
-  final tableau = pair.tableau;
   final interval = solver.end - solver.start;
   final direction = interval.sign;
-  final exponent = -1 / (pair.errorOrder + 1);
+  final exponent = -1 / (errorOrder + 1);
   final timeVariable = solver.timeVariable;
 
   var time = solver.start;
@@ -247,6 +335,7 @@ OdeSolution adaptiveSolve(
   final trajectory = [values];
   final derivatives = [slope];
   final denseOutput = <List<List<double>>>[];
+  var hasDenseOutput = true;
   var stepSize =
       solver.initialStepSize ??
       initialStepSize(
@@ -255,7 +344,7 @@ OdeSolution adaptiveSolve(
         values: values,
         slope: slope,
         direction: direction,
-        order: pair.order,
+        order: order,
         relativeTolerance: solver.relativeTolerance,
         absoluteTolerance: solver.absoluteTolerance,
         maximumStepSize: interval.abs(),
@@ -268,8 +357,9 @@ OdeSolution adaptiveSolve(
       throw OdeException(
         'The maximum number of steps (${solver.maxSteps}) has been reached '
         'at $timeVariable = $time, before the end (${solver.end}). The '
-        'equations may be stiff, or the tolerances may be too small. Try '
-        'with a larger maximum number of steps.',
+        'equations may be stiff (if so, use a method for stiff equations '
+        'such as Rosenbrock23), or the tolerances may be too small. Try with '
+        'a larger maximum number of steps.',
       );
     }
 
@@ -288,21 +378,16 @@ OdeSolution adaptiveSolve(
     final isLastStep = 1.01 * stepSize >= remaining;
     final step = direction * (isLastStep ? remaining : stepSize);
 
-    final slopes = tableau.slopes(
+    final result = stepper(
       function: function,
       time: time,
       values: values,
       stepSize: step,
       firstSlope: slope,
     );
-    final nextValues = ButcherTableau.combine(
-      values: values,
-      slopes: slopes,
-      weights: tableau.b,
-      stepSize: step,
-    );
+    final nextValues = result.values;
     final error = scaledErrorNorm(
-      error: pair.errorEstimate(slopes: slopes, stepSize: step),
+      error: result.error,
       values: values,
       nextValues: nextValues,
       relativeTolerance: solver.relativeTolerance,
@@ -314,10 +399,12 @@ OdeSolution adaptiveSolve(
       values = nextValues;
       times.add(time);
       trajectory.add(values);
-      slope = pair.firstSameAsLast ? slopes.last : function(time, values);
+      slope = result.endSlope ?? function(time, values);
       derivatives.add(slope);
-      if (pair.denseOutput != null) {
-        denseOutput.add(pair.denseCoefficients(slopes: slopes, stepSize: step));
+      if (result.denseCoefficients case final coefficients?) {
+        denseOutput.add(coefficients);
+      } else {
+        hasDenseOutput = false;
       }
 
       final largestFactor = rejected ? 1.0 : _maximumFactor;
@@ -342,7 +429,7 @@ OdeSolution adaptiveSolve(
     }
   }
 
-  if (pair.denseOutput == null) {
+  if (!hasDenseOutput) {
     return OdeSolution(
       times: times,
       values: trajectory,

@@ -6,7 +6,7 @@ Here is a quick overview of the main features of the `equations` package. For mo
  - [Nonlinear equations](https://github.com/albertodev01/equations/wiki/Nonlinear-equations), for solving nonlinear equations
  - [Systems of equations](https://github.com/albertodev01/equations/wiki/Systems-of-equations), for solving systems of linear equations
  - [Systems of nonlinear equations](https://github.com/albertodev01/equations/wiki/Systems-of-nonlinear-equations), for solving systems of nonlinear equations
- - [Ordinary differential equations](https://github.com/albertodev01/equations/wiki/Ordinary-differential-equations), for solving initial value problems with fixed-step and adaptive Runge-Kutta methods
+ - [Ordinary differential equations](https://github.com/albertodev01/equations/wiki/Ordinary-differential-equations), for solving initial value problems with explicit and implicit (stiff) methods, and boundary value problems
  - [Utilities](https://github.com/albertodev01/equations/wiki/Utilities), for working with matrices, evaluating integrals, interpolating data, and more
 
 Everything is exported by a single library:
@@ -320,8 +320,8 @@ print(oscillator.values.last); // [-0.9999999993324507, -2.5492652336311927e-8],
 
 The solvers are of two kinds:
 
- - `FixedStepOdeSolver` types divide the interval into `steps` steps of the same size (100 by default). They are `ExplicitEuler` (order 1), `Heun` and `MidpointMethod` (order 2) and `RungeKutta4` (order 4). Doubling the number of steps divides the error by about `2^order`;
- - `AdaptiveOdeSolver` types choose the size of each step so that its error satisfies a relative and an absolute tolerance (`1e-6` and `1e-9` by default). They are `BogackiShampine` (order 3), `RungeKuttaFehlberg` (order 4) and `DormandPrince` (order 5). Use `DormandPrince` when you don't know which step size to choose.
+ - `FixedStepOdeSolver` types divide the interval into `steps` steps of the same size (100 by default). They are `ExplicitEuler` (order 1), `Heun` and `MidpointMethod` (order 2), `RungeKutta4` (order 4) and `BackwardEuler` (order 1, for stiff equations). Doubling the number of steps divides the error by about `2^order`;
+ - `AdaptiveOdeSolver` types choose the size of each step so that its error satisfies a relative and an absolute tolerance (`1e-6` and `1e-9` by default). They are `BogackiShampine` (order 3), `RungeKuttaFehlberg` (order 4), `DormandPrince` (order 5) and `Rosenbrock23` (order 2, for stiff equations). Use `DormandPrince` when you don't know which step size to choose.
 
 For example, on `y' = -2*t*y` with `y(0) = 1` from `t = 0` to `t = 2`, whose solution is `exp(-t^2)`:
 
@@ -355,7 +355,86 @@ print(lotkaVolterraSolution.times.take(3)); // (0.0, 0.04642168778562767, 0.2496
 print(lotkaVolterraSolution.evaluateAt(5)); // [1.0051298173768266, 0.40638415007995493]
 ```
 
-When `end` is smaller than `start`, the equations are integrated backwards in time. The solvers are explicit methods, so they're meant for non-stiff equations: on stiff equations (such as `y' = -1000*(y - cos(t))`), they need very small steps.
+When `end` is smaller than `start`, the equations are integrated backwards in time.
+
+### Stiff equations
+
+The equations are stiff when their solutions have components that change on very different time scales. Explicit methods, like the Runge-Kutta ones above, are only stable with steps shorter than the fastest time scale, even when it doesn't matter for the accuracy, so they need a huge number of steps. The implicit methods `BackwardEuler` (fixed-step) and `Rosenbrock23` (adaptive, like MATLAB's `ode23s`) are stable with any step size, so use them on stiff equations. For example, Robertson's chemical reactions have rates from `0.04` to `3e7`:
+
+```dart
+const reactions = [
+  '-0.04*a + 10000*b*c',
+  '0.04*a - 10000*b*c - 30000000*b^2',
+  '30000000*b^2',
+];
+
+final robertson = Rosenbrock23(
+  equations: reactions,
+  variables: ['a', 'b', 'c'],
+  initialValues: [1, 0, 0],
+  start: 0,
+  end: 40,
+).solve();
+
+print(robertson.times.length); // 146
+print(robertson.values.last); // [0.7158274238621428, 0.000009185434702882754, 0.2841633907031545]
+
+// Throws an OdeException: the maximum number of steps (10000) has been
+// reached at t = 11.814797259510222
+DormandPrince(
+  equations: reactions,
+  variables: ['a', 'b', 'c'],
+  initialValues: [1, 0, 0],
+  start: 0,
+  end: 40,
+).solve();
+```
+
+Each step of an implicit method solves linear systems with the Jacobian matrix of the equations, which is approximated numerically, so it's more expensive than a step of an explicit method: on non-stiff equations, `DormandPrince` is much faster.
+
+### Boundary value problems
+
+When the conditions are split between the two ends of the interval, the problem is a boundary value problem, solved by `BvpSolver` types. Give the value of each variable at `start` and at `end`, with `null` when it's unknown: there must be one known value for each variable. For example, `y'' = -y` with `y(0) = 0` and `y(pi/2) = 1`, whose solution is `sin(t)`:
+
+```dart
+final sine = ShootingMethod(
+  equations: ['v', '-y'],
+  variables: ['y', 'v'],
+  startValues: [0, null], // y(0) = 0, y'(0) is unknown
+  endValues: [1, null], // y(pi/2) = 1, y'(pi/2) is unknown
+  start: 0,
+  end: math.pi / 2,
+).solve();
+
+print(sine.values.first); // [0.0, 1.0000003957525865], so y'(0) = 1
+print(sine.evaluateAt(1)); // [0.8414713184580537, 0.5403025172187612], sin(1) and cos(1)
+```
+
+`ShootingMethod` guesses the unknown start values, solves the initial value problem with `DormandPrince` (or `Rosenbrock23` with `stiff: true`), and corrects the guess with Newton's method until the values at `end` satisfy the conditions. The result is an `OdeSolution`. A nonlinear problem may have more than one solution, and `initialGuess` chooses which one is found. For example, Bratu's problem `y'' = -e^y` with `y(0) = y(1) = 0` has two:
+
+```dart
+final lower = ShootingMethod(
+  equations: ['v', '-(e^y)'],
+  variables: ['y', 'v'],
+  startValues: [0, null],
+  endValues: [0, null],
+  start: 0,
+  end: 1,
+).solve();
+
+final upper = ShootingMethod(
+  equations: ['v', '-(e^y)'],
+  variables: ['y', 'v'],
+  startValues: [0, null],
+  endValues: [0, null],
+  start: 0,
+  end: 1,
+  initialGuess: [10], // a guess for y'(0)
+).solve();
+
+print(lower.evaluateAt(0.5).first); // 0.1405392144421874
+print(upper.evaluateAt(0.5).first); // 4.091467250396014
+```
 
 ## Utilities
 

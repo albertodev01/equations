@@ -48,11 +48,13 @@ import 'package:equations/equations.dart';
 /// print(solution.times.length); // 109 (it's 23 with the default tolerances)
 /// ```
 ///
-/// There are currently three subclasses of [AdaptiveOdeSolver]:
+/// There are currently four subclasses of [AdaptiveOdeSolver]:
 ///
 ///  - [BogackiShampine], of order 3, for low accuracy;
 ///  - [RungeKuttaFehlberg], of order 4;
-///  - [DormandPrince], of order 5, which is the recommended default.
+///  - [DormandPrince], of order 5, which is the recommended default;
+///  - [Rosenbrock23], of order 2, which is linearly implicit and meant for
+///    stiff equations.
 ///
 /// The [solve] method throws an [OdeException] if:
 ///   - the equations can't be evaluated at the initial values, or
@@ -62,8 +64,9 @@ import 'package:equations/equations.dart';
 ///     not defined on the whole interval, or when the tolerances are too
 ///     small to be reached with the precision of a [double], or
 ///   - the number of attempted steps (accepted or rejected) reaches
-///     [maxSteps], which happens when the equations are stiff or when the
-///     interval is very long compared with the scale of the solution.
+///     [maxSteps], which happens when the equations are stiff (use
+///     [Rosenbrock23] for them) or when the interval is very long compared
+///     with the scale of the solution.
 /// {@endtemplate}
 abstract base class AdaptiveOdeSolver extends OdeSolver {
   /// {@macro adaptive_ode_solver}

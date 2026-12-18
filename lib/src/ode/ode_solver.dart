@@ -1,5 +1,6 @@
 import 'package:equations/equations.dart';
 import 'package:equations/src/nonlinear_system/utils/nonlinear_system_utils.dart';
+import 'package:equations/src/ode/utils/ode_validation.dart';
 
 /// {@template ode_solver}
 /// An abstract class that represents an initial value problem for a single
@@ -111,6 +112,10 @@ import 'package:equations/src/nonlinear_system/utils/nonlinear_system_utils.dart
 /// The solution is computed from [start] to [end]. When [end] is smaller than
 /// [start], the equations are integrated backwards in time.
 ///
+/// When the conditions are given at both ends of the interval (for example,
+/// `y(0) = 0` and `y(1) = 1`), the problem is a boundary value problem: see
+/// [BvpSolver].
+///
 /// ## Available solvers
 ///
 /// The [FixedStepOdeSolver] types divide the interval into steps of the same
@@ -121,7 +126,9 @@ import 'package:equations/src/nonlinear_system/utils/nonlinear_system_utils.dart
 /// - [Heun]: Heun's method, of order 2;
 /// - [MidpointMethod]: the explicit midpoint method, of order 2;
 /// - [RungeKutta4]: the classic Runge-Kutta method, of order 4. It's the most
-///   common choice among fixed-step methods.
+///   common choice among fixed-step methods;
+/// - [BackwardEuler]: the implicit Euler method, of order 1, for stiff
+///   equations.
 ///
 /// The [AdaptiveOdeSolver] types choose the size of each step automatically,
 /// so that the error of each step satisfies the given tolerances:
@@ -129,11 +136,28 @@ import 'package:equations/src/nonlinear_system/utils/nonlinear_system_utils.dart
 /// - [BogackiShampine]: an embedded pair of order 3(2), for low accuracy;
 /// - [RungeKuttaFehlberg]: an embedded pair of order 4(5);
 /// - [DormandPrince]: an embedded pair of order 5(4). It's the recommended
-///   method when the step size isn't known in advance.
+///   method when the step size isn't known in advance;
+/// - [Rosenbrock23]: a linearly implicit method of order 2(3), for stiff
+///   equations.
 ///
-/// All these methods are explicit, so they're meant for non-stiff equations.
-/// On stiff equations (whose solutions have components that change on very
-/// different time scales), they need very small steps.
+/// ## Stiff equations
+///
+/// The equations are stiff when their solutions have components that change
+/// on very different time scales, such as chemical reactions with very
+/// different rates. The explicit methods (all of the above except
+/// [BackwardEuler] and [Rosenbrock23]) are only stable when the step size is
+/// shorter than the fastest time scale, even after the fast components have
+/// decayed and they don't matter for the accuracy anymore. On stiff
+/// equations, they need a huge number of steps (an [AdaptiveOdeSolver] may
+/// reach its maximum number of steps).
+///
+/// The implicit methods [BackwardEuler] and [Rosenbrock23] are stable with
+/// any step size when the solution decays, so their step size only depends on
+/// the accuracy. Each of their steps solves linear systems with the Jacobian
+/// matrix of the equations, so it's more expensive than a step of an explicit
+/// method: use them only on stiff equations. For example, on Robertson's
+/// chemical reactions from `t = 0` to `t = 40`, [Rosenbrock23] needs 145
+/// steps, while [DormandPrince] reaches 10000 steps at about `t = 12`.
 /// {@endtemplate}
 abstract base class OdeSolver {
   /// {@macro ode_solver}
@@ -179,26 +203,12 @@ abstract base class OdeSolver {
        _parser = MultiExpressionParser(
          variables: [timeVariable, ...variables],
        ) {
-    if (equations.isEmpty) {
-      throw const OdeException('There must be at least one equation.');
-    }
-
-    if (equations.length != variables.length) {
-      throw OdeException(
-        'The number of equations (${equations.length}) must be equal to the '
-        'number of variables (${variables.length}).',
-      );
-    }
-
-    for (final equation in equations) {
-      if (!_parser.isValidExpression(equation)) {
-        throw OdeException(
-          "The equation '$equation' cannot be parsed. Make sure that all "
-          'operators are supported and that the only variables are '
-          "$variables and '$timeVariable'.",
-        );
-      }
-    }
+    checkOdeEquations(
+      parser: _parser,
+      equations: equations,
+      variables: variables,
+      timeVariable: timeVariable,
+    );
 
     if (initialValues.length != variables.length) {
       throw OdeException(
@@ -213,13 +223,7 @@ abstract base class OdeSolver {
       );
     }
 
-    if (!start.isFinite || !end.isFinite) {
-      throw const OdeException('The start and the end must be finite.');
-    }
-
-    if (start == end) {
-      throw const OdeException('The start and the end must be different.');
-    }
+    checkOdeInterval(start: start, end: end);
   }
 
   /// The right-hand sides of the equations: the i-th one is the derivative of

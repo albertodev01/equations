@@ -3,8 +3,10 @@
  - Added `OdeSolver` types to solve initial value problems for ordinary differential equations `y' = f(t, y)`, either a single equation or a system (higher-order equations can be rewritten as first-order systems). The equations are strings parsed by `MultiExpressionParser`
  - Added the `FixedStepOdeSolver` types, which use steps of the same size: `ExplicitEuler` (order 1), `Heun` (order 2), `MidpointMethod` (order 2) and `RungeKutta4` (order 4)
  - Added the `AdaptiveOdeSolver` types, which choose the size of each step to satisfy a relative and an absolute tolerance: `BogackiShampine` (order 3), `RungeKuttaFehlberg` (order 4) and `DormandPrince` (order 5)
+ - Added `BackwardEuler` (fixed-step, order 1) and `Rosenbrock23` (adaptive, order 2, the method of MATLAB's `ode23s`), two implicit methods for stiff equations. They approximate the Jacobian matrix of the equations numerically
+ - Added `BvpSolver` types to solve boundary value problems, whose conditions are the values of some variables at the start and at the end of the interval. The available solver is `ShootingMethod`, which corrects the unknown start values with Newton's method, solving each initial value problem with `DormandPrince` (or `Rosenbrock23` for stiff equations)
  - Added `OdeSolution`, the result of `OdeSolver.solve`. It contains the times, the values and the derivatives of the solution, and `evaluateAt` interpolates the solution at any time between the start and the end
- - Added `OdeException`
+ - Added `OdeException`, thrown by `OdeSolver`, `OdeSolution` and `BvpSolver`
 
 ## 7.1.0
 

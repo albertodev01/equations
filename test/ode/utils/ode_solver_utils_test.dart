@@ -428,4 +428,145 @@ void main() {
       );
     });
   });
+
+  group('adaptiveSolveWith', () {
+    // y' = 1, whose solution y = t is computed exactly by an Euler step
+    final solver = DormandPrince(
+      equations: ['1'],
+      variables: ['y'],
+      initialValues: [0],
+      start: 0,
+      end: 1,
+      initialStepSize: 0.01,
+    );
+
+    AdaptiveStepper eulerStepper({
+      bool returnsEndSlope = false,
+      List<List<double>>? Function(double stepSize)? dense,
+      List<double> error = const [0],
+      List<(double, double)>? calls,
+    }) =>
+        ({
+          required function,
+          required time,
+          required values,
+          required stepSize,
+          required firstSlope,
+        }) {
+          calls?.add((time, stepSize));
+
+          return (
+            values: [values.first + stepSize * firstSlope.first],
+            error: error,
+            endSlope: returnsEndSlope ? [1.0] : null,
+            denseCoefficients: dense?.call(stepSize),
+          );
+        };
+
+    test('Calls the stepper with the right arguments', () {
+      final calls = <(double, double)>[];
+      final OdeSolution(:times, :values) = adaptiveSolveWith(
+        solver,
+        stepper: eulerStepper(calls: calls),
+        order: 1,
+        errorOrder: 1,
+      );
+
+      expectValues(times, [0, 0.01, 0.06, 0.31, 1], precision: 1e-15);
+      expectValues(
+        calls.map((call) => call.$1).toList(),
+        times.take(4).toList(),
+        precision: 1e-15,
+      );
+      expectValues(
+        calls.map((call) => call.$2).toList(),
+        [0.01, 0.05, 0.25, 0.69],
+        precision: 1e-15,
+      );
+      expectValues(values.last, [1], precision: 1e-15);
+    });
+
+    test('Evaluates the slope at the end only when it is not returned', () {
+      final withoutEndSlope = adaptiveSolveWith(
+        solver,
+        stepper: eulerStepper(),
+        order: 1,
+        errorOrder: 1,
+      );
+      final withEndSlope = adaptiveSolveWith(
+        solver,
+        stepper: eulerStepper(returnsEndSlope: true),
+        order: 1,
+        errorOrder: 1,
+      );
+
+      expect(withoutEndSlope.evaluations, equals(1 + 4));
+      expect(withEndSlope.evaluations, equals(1));
+      expect(withEndSlope.derivatives, everyElement(equals([1])));
+    });
+
+    test('The step size depends on the order of the error', () {
+      // The solution of y' = 0 is zero, so the scaled error is the error
+      // divided by the absolute tolerance, which is 1/32. The step size is
+      // multiplied by 0.9 * 32^(1 / (q + 1)), which is 1.8 when q = 4
+      final constant = DormandPrince(
+        equations: ['0'],
+        variables: ['y'],
+        initialValues: [0],
+        start: 0,
+        end: 1,
+        initialStepSize: 0.01,
+      );
+      final OdeSolution(:times) = adaptiveSolveWith(
+        constant,
+        stepper: eulerStepper(error: [constant.absoluteTolerance / 32]),
+        order: 1,
+        errorOrder: 4,
+      );
+
+      expect(times[2] - times[1], const MoreOrLessEquals(0.018));
+    });
+
+    test('Interpolates with the dense output of every step', () {
+      // The polynomial y + s * h + s^2 * h is not the exact solution, so it
+      // can be told apart from Hermite interpolation (which is exact)
+      List<List<double>> dense(double stepSize) => [
+        [stepSize],
+        [stepSize],
+      ];
+
+      final withDenseOutput = adaptiveSolveWith(
+        solver,
+        stepper: eulerStepper(dense: dense),
+        order: 1,
+        errorOrder: 1,
+      );
+      expectValues(
+        withDenseOutput.evaluateAt(0.005),
+        [0.0075],
+        precision: 1e-15,
+      );
+
+      // When a step has no dense output, Hermite interpolation is used
+      var isFirstStep = true;
+      final withoutDenseOutput = adaptiveSolveWith(
+        solver,
+        stepper: eulerStepper(
+          dense: (stepSize) {
+            final coefficients = isFirstStep ? null : dense(stepSize);
+            isFirstStep = false;
+
+            return coefficients;
+          },
+        ),
+        order: 1,
+        errorOrder: 1,
+      );
+      expectValues(
+        withoutDenseOutput.evaluateAt(0.5),
+        [0.5],
+        precision: 1e-15,
+      );
+    });
+  });
 }
