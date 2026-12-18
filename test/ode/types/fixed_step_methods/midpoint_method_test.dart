@@ -9,7 +9,6 @@ import '../../ode_test_utils.dart';
 void main() {
   group('MidpointMethod', () {
     test('Smoke test', () {
-      // The harmonic oscillator x'' = -x, whose solution is x(t) = cos(t)
       final solver = MidpointMethod(
         equations: ['v', '-x'],
         variables: ['x', 'v'],
@@ -33,7 +32,6 @@ void main() {
     });
 
     test("A single step of y' = y", () {
-      // From y(0) = 1, a method of order p gives the Taylor polynomial of e
       final OdeSolution(:times, :values, :evaluations) = MidpointMethod(
         equations: ['y'],
         variables: ['y'],
@@ -49,7 +47,6 @@ void main() {
     });
 
     test("A single step of y' = t", () {
-      // The exact solution from y(0) = 0 is t^2 / 2
       final OdeSolution(:values) = MidpointMethod(
         equations: ['t'],
         variables: ['y'],

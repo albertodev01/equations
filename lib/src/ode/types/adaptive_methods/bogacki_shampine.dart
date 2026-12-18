@@ -28,10 +28,6 @@ import 'package:equations/src/ode/utils/ode_solver_utils.dart';
 ///   - It's efficient for low accuracy (relative tolerances between about
 ///   `1e-3` and `1e-6`). For higher accuracy, [DormandPrince] needs fewer
 ///   steps.
-///
-/// This is the method used by MATLAB's `ode23` and by the `RK23` method of
-/// SciPy. See P. Bogacki and L. F. Shampine, "A 3(2) pair of Runge-Kutta
-/// formulas", Applied Mathematics Letters 2 (4), 1989.
 /// {@endtemplate}
 final class BogackiShampine extends AdaptiveOdeSolver {
   /// {@macro bogacki_shampine}

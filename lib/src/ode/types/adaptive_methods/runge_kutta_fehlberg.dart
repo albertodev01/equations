@@ -20,10 +20,6 @@ import 'package:equations/src/ode/utils/ode_solver_utils.dart';
 ///   with the same number of evaluations, because it continues with the
 ///   fifth-order solution and its coefficients were chosen to minimize the
 ///   error of that solution.
-///
-/// See E. Fehlberg, "Low-order classical Runge-Kutta formulas with stepsize
-/// control and their application to some heat transfer problems", NASA
-/// Technical Report R-315, 1969.
 /// {@endtemplate}
 final class RungeKuttaFehlberg extends AdaptiveOdeSolver {
   /// {@macro runge_kutta_fehlberg}

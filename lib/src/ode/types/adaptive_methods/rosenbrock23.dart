@@ -60,10 +60,6 @@ const double _e32 = 6 + math.sqrt2;
 ///   needs many steps for high accuracy.
 ///
 /// On equations that are not stiff, [DormandPrince] is much more efficient.
-///
-/// This is the method used by MATLAB's `ode23s`. See L. F. Shampine and M. W.
-/// Reichelt, "The MATLAB ODE Suite", SIAM Journal on Scientific Computing 18
-/// (1), 1997.
 /// {@endtemplate}
 final class Rosenbrock23 extends AdaptiveOdeSolver {
   /// {@macro rosenbrock23}
@@ -84,8 +80,6 @@ final class Rosenbrock23 extends AdaptiveOdeSolver {
 
   @override
   OdeSolution solve() {
-    // The Jacobian and df/dt at the beginning of the step, which are reused
-    // when the step is rejected and tried again from the same point.
     double? cachedTime;
     List<double>? cachedValues;
     late RealMatrix jacobian;
@@ -131,8 +125,6 @@ final class Rosenbrock23 extends AdaptiveOdeSolver {
         return rejected;
       }
 
-      // Solves W * x = b, or returns null when b is not finite (for example,
-      // when the equations can't be evaluated at a stage).
       List<double>? solve(List<double> knownValues) =>
           knownValues.every((value) => value.isFinite)
           ? solveLinear(knownValues)

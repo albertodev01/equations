@@ -9,7 +9,6 @@ import '../../ode_test_utils.dart';
 void main() {
   group('Rosenbrock23', () {
     test('Smoke test', () {
-      // The harmonic oscillator x'' = -x, whose solution is x(t) = cos(t)
       final OdeSolution(:times, :values, :evaluations) = Rosenbrock23(
         equations: ['v', '-x'],
         variables: ['x', 'v'],
@@ -29,10 +28,6 @@ void main() {
     });
 
     test('Evaluations per step', () {
-      // The error of y' = 1 is zero, so no step is rejected: the steps are
-      // 0.01, 0.05, 0.25 and then the remaining 0.69. Each step evaluates
-      // the equations twice for the stages, twice for the Jacobian and once
-      // for df/dt
       final OdeSolution(:times, :values, :evaluations) = Rosenbrock23(
         equations: ['1'],
         variables: ['y'],
@@ -48,9 +43,6 @@ void main() {
     });
 
     test('The error decreases with the tolerance', () {
-      // The solution of y' = -2 * t * y with y(0) = 1 is exp(-t^2). The
-      // error at the end is proportional to tolerance^(2/3), because the
-      // method has order 2 and the error of each step is controlled
       var previousError = double.infinity;
       var previousSteps = 0;
 
@@ -78,9 +70,6 @@ void main() {
     });
 
     test('Needs few steps on stiff equations', () {
-      // The solution of y' = -1000 * (y - cos(t)) - sin(t) with y(0) = 1 is
-      // cos(t). DormandPrince needs steps shorter than about 3.3 / 1000 to
-      // be stable, while Rosenbrock23 only needs to follow cos(t)
       final rosenbrock = Rosenbrock23(
         equations: ['-1000*(y - cos(t)) - sin(t)'],
         variables: ['y'],
@@ -106,8 +95,6 @@ void main() {
     });
 
     test("Robertson's chemical reactions", () {
-      // A classic stiff system, whose variables change on time scales from
-      // about 1e-4 to 1e4. The sum of the variables is constant
       final OdeSolution(:times, :values) = Rosenbrock23(
         equations: [
           '-0.04*a + 10000*b*c',
@@ -125,7 +112,6 @@ void main() {
         expect(a + b + c, const MoreOrLessEquals(1));
       }
 
-      // The reference solution at t = 40
       expectValues(values.last, [
         0.7158270687193587,
         9.185534764557e-6,
@@ -134,8 +120,6 @@ void main() {
     });
 
     test('Van der Pol oscillator with a large damping', () {
-      // x'' = 1000 * (1 - x^2) * x' - x is very stiff, and DormandPrince
-      // reaches the maximum number of steps long before the end
       const equations = ['v', '1000*(1 - x^2)*v - x'];
       const variables = ['x', 'v'];
 
@@ -164,14 +148,12 @@ void main() {
 
       expect(times.last, equals(3000));
       expect(times.length, lessThan(2000));
-      // The solution is periodic and x stays between about -2 and 2
       for (final [x, _] in values) {
         expect(x.abs(), lessThan(2.01));
       }
     });
 
     test('Integrates backwards', () {
-      // The solution of y' = y with y(1) = e is exp(t)
       final OdeSolution(:times, :values) = Rosenbrock23(
         equations: ['y'],
         variables: ['y'],
@@ -185,7 +167,6 @@ void main() {
     });
 
     test('Throws when the solution has a singularity', () {
-      // The solution of y' = y^2 with y(0) = 1 is 1 / (1 - t)
       expect(
         () => Rosenbrock23(
           equations: ['y^2'],

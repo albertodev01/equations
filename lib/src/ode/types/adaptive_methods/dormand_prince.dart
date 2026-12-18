@@ -17,11 +17,6 @@ import 'package:equations/src/ode/utils/ode_solver_utils.dart';
 ///   - It's the recommended method for non-stiff equations, especially for
 ///   medium and high accuracy (relative tolerances between about `1e-5` and
 ///   `1e-12`).
-///
-/// This is the method used by MATLAB's `ode45` and by the `RK45` method of
-/// SciPy (the default of `solve_ivp`). See J. R. Dormand and P. J. Prince,
-/// "A family of embedded Runge-Kutta formulae", Journal of Computational and
-/// Applied Mathematics 6 (1), 1980.
 /// {@endtemplate}
 final class DormandPrince extends AdaptiveOdeSolver {
   /// {@macro dormand_prince}

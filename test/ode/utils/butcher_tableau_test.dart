@@ -25,7 +25,6 @@ void main() {
     test("A step of y' = y is the Taylor polynomial of e^h", () {
       List<double> function(double time, List<double> values) => values;
 
-      // With h = 1, a method of order p gives 1 + 1 + 1/2! + ... + 1/p!
       final expected = {
         ButcherTableau.euler: 2.0,
         ButcherTableau.heun: 2.5,

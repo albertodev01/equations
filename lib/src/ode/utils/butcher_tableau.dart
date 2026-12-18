@@ -100,8 +100,7 @@ final class ButcherTableau {
   ///
   /// When [firstSlope] is given, it is used as `k_1 = f(time, values)` and
   /// [function] is evaluated once less. This avoids evaluating the function
-  /// again when `k_1` is already known (for example, because it was the last
-  /// slope of the previous step).
+  /// again when `k_1` is already known.
   List<List<double>> slopes({
     required OdeFunction function,
     required double time,
@@ -128,11 +127,6 @@ final class ButcherTableau {
   /// Returns `values + stepSize * (weights_1 * k_1 + ... + weights_m * k_m)`,
   /// where `k_i` are the first `m` [slopes] of a step and `m` is the length of
   /// [weights].
-  ///
-  /// The terms whose weight is zero are skipped, so the result doesn't change
-  /// when zeros are appended to [weights]. This is why the last stage of a
-  /// method whose last row of [a] is equal to [b] (except for a trailing zero)
-  /// is evaluated exactly at the values returned by [step].
   static List<double> combine({
     required List<double> values,
     required List<List<double>> slopes,

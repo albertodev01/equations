@@ -15,12 +15,6 @@ import 'package:equations/equations.dart';
 /// derivative at each time is also the first stage of the next step, and it
 /// is evaluated once more at [end].
 ///
-/// The error of a method of order `p` is proportional to `h^p`, so doubling
-/// the number of steps divides it by about `2^p`. The accuracy depends on the
-/// number of steps chosen by the user, because the step size is never changed:
-/// when the solution changes quickly on a small part of the interval, the
-/// whole interval needs small steps.
-///
 /// There are currently five subclasses of [FixedStepOdeSolver]:
 ///
 ///  - [ExplicitEuler], of order 1;

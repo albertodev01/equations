@@ -46,7 +46,6 @@ void main() {
         isFalse,
       );
 
-      // The last stage is an Euler step, evaluated at the values of the step
       const eulerStep = EmbeddedButcherTableau(
         tableau: ButcherTableau(
           a: [
@@ -147,9 +146,6 @@ void main() {
     });
 
     test('Dormand-Prince: the dense output has order 4', () {
-      // The weights b_i(s) on a step of size h are a Runge-Kutta method on a
-      // step of size s * h, whose coefficients are a_ij / s, c_i / s and
-      // b_i(s) / s: this method must have order 4 for each s
       const pair = EmbeddedButcherTableau.dormandPrince;
 
       for (final s in [0.25, 0.5, 0.75]) {
@@ -174,7 +170,6 @@ void main() {
     });
 
     test('Dense coefficients', () {
-      // With equal slopes, the solution is a straight line: y + s * h * k
       final linear = EmbeddedButcherTableau.dormandPrince.denseCoefficients(
         slopes: List.generate(7, (_) => [1, -2]),
         stepSize: 0.5,
@@ -186,7 +181,6 @@ void main() {
       expectValues(linear[2], [0, 0]);
       expectValues(linear[3], [0, 0]);
 
-      // Only the first slope: q_j = h * d_1j * k_1
       final first = EmbeddedButcherTableau.dormandPrince.denseCoefficients(
         slopes: List.generate(7, (i) => [if (i == 0) 1 else 0]),
         stepSize: 2,
@@ -201,7 +195,6 @@ void main() {
     });
 
     test('Error estimate', () {
-      // b - b* = [-5/72, 1/12, 1/9, -1/8]
       final error = EmbeddedButcherTableau.bogackiShampine.errorEstimate(
         slopes: [
           [72, 0],

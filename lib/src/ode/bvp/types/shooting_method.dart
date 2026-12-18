@@ -369,12 +369,6 @@ final class ShootingMethod extends BvpSolver {
   /// approximated with forward differences by calling [shoot]. The
   /// [endValues] are the values at [end] of the variables with a boundary
   /// condition there, which determine the accuracy of the residuals.
-  ///
-  /// Throws an [OdeException] if the matrix is singular, or if a change of an
-  /// unknown start value changes the residuals by less than about 100 times
-  /// the accuracy of the initial value problems: the change can't be told
-  /// apart from the errors of the integration, so the residuals don't
-  /// (numerically) depend on that start value.
   List<double> _newtonStep({
     required List<double> guess,
     required List<double> residuals,

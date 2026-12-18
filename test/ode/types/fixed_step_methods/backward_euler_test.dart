@@ -9,7 +9,6 @@ import '../../ode_test_utils.dart';
 void main() {
   group('BackwardEuler', () {
     test('Smoke test', () {
-      // y' = -y is linear, so each step solves y_{n+1} * (1 + h) = y_n
       final solver = BackwardEuler(
         equations: ['-y'],
         variables: ['y'],
@@ -25,9 +24,6 @@ void main() {
       expect(solver.maxIterations, equals(20));
       expect(times, hasLength(101));
       expectValues(values.last, [math.pow(1 / 1.01, 100).toDouble()]);
-      // Newton's method needs 2 iterations per step (the second one checks
-      // the convergence), each evaluating the residual and the Jacobian (3
-      // evaluations), plus the derivative at each time
       expect(evaluations, equals(100 * 2 * 3 + 101));
     });
 
@@ -46,8 +42,6 @@ void main() {
     });
 
     test('Nonlinear equations', () {
-      // A step of y' = -y^2 from y(0) = 1 with h = 1 solves z = 1 - z^2,
-      // whose positive root is (sqrt(5) - 1) / 2
       final OdeSolution(:values) = BackwardEuler(
         equations: ['-y^2'],
         variables: ['y'],
@@ -67,8 +61,6 @@ void main() {
     });
 
     test('Decays with large steps when the solution decays', () {
-      // y' = -10 * y with h = 0.25: each step divides y by 1 + 10h = 3.5,
-      // while ExplicitEuler multiplies it by 1 - 10h = -1.5
       final OdeSolution(:values) = BackwardEuler(
         equations: ['-10*y'],
         variables: ['y'],
@@ -82,9 +74,6 @@ void main() {
     });
 
     test('Stiff equation with few steps', () {
-      // The solution of y' = -1000 * (y - cos(t)) - sin(t) with y(0) = 1 is
-      // cos(t). Explicit methods need h < 0.002 or so, while 100 steps of
-      // size 0.1 are enough here
       final OdeSolution(:values) = BackwardEuler(
         equations: ['-1000*(y - cos(t)) - sin(t)'],
         variables: ['y'],
@@ -97,8 +86,6 @@ void main() {
     });
 
     test("Robertson's chemical reactions", () {
-      // A classic stiff system, whose variables change on time scales from
-      // about 1e-4 to 1e4. The sum of the variables is constant
       final OdeSolution(:values) = BackwardEuler(
         equations: [
           '-0.04*a + 10000*b*c',
@@ -117,7 +104,6 @@ void main() {
         expect(b, greaterThanOrEqualTo(0));
       }
 
-      // The reference solution at t = 40
       expectValues(
         values.last,
         [0.7158270687193587, 9.185534764557e-6, 0.2841637457458766],
@@ -126,7 +112,6 @@ void main() {
     });
 
     test('Integrates backwards', () {
-      // The solution of y' = y with y(1) = e is exp(t)
       final OdeSolution(:times, :values) = BackwardEuler(
         equations: ['y'],
         variables: ['y'],
@@ -164,7 +149,6 @@ void main() {
     });
 
     test('Throws when the matrix of the linear system is singular', () {
-      // A step of y' = y with h = 1 solves z = 1 + z, so I - h * J = 0
       expect(
         () => BackwardEuler(
           equations: ['y'],

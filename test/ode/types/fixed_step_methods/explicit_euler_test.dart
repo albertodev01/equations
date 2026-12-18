@@ -9,7 +9,6 @@ import '../../ode_test_utils.dart';
 void main() {
   group('ExplicitEuler', () {
     test('Smoke test', () {
-      // The harmonic oscillator x'' = -x, whose solution is x(t) = cos(t)
       final solver = ExplicitEuler(
         equations: ['v', '-x'],
         variables: ['x', 'v'],
@@ -33,7 +32,6 @@ void main() {
     });
 
     test("A single step of y' = y", () {
-      // From y(0) = 1, a method of order p gives the Taylor polynomial of e
       final OdeSolution(:times, :values, :evaluations) = ExplicitEuler(
         equations: ['y'],
         variables: ['y'],
@@ -49,7 +47,6 @@ void main() {
     });
 
     test("A single step of y' = t", () {
-      // The exact solution from y(0) = 0 is t^2 / 2
       final OdeSolution(:values) = ExplicitEuler(
         equations: ['t'],
         variables: ['y'],
@@ -69,7 +66,6 @@ void main() {
     });
 
     test('Grows with large steps when the solution decays', () {
-      // y' = -10 * y needs h < 0.2: with h = 0.25, |1 - 10h| = 1.5 > 1
       final OdeSolution(:values) = ExplicitEuler(
         equations: ['-10*y'],
         variables: ['y'],

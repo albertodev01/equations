@@ -9,7 +9,6 @@ import '../../ode_test_utils.dart';
 void main() {
   group('RungeKutta4', () {
     test('Smoke test', () {
-      // The harmonic oscillator x'' = -x, whose solution is x(t) = cos(t)
       final solver = RungeKutta4(
         equations: ['v', '-x'],
         variables: ['x', 'v'],
@@ -33,7 +32,6 @@ void main() {
     });
 
     test("A single step of y' = y", () {
-      // From y(0) = 1, a method of order p gives the Taylor polynomial of e
       final OdeSolution(:times, :values, :evaluations) = RungeKutta4(
         equations: ['y'],
         variables: ['y'],
@@ -55,7 +53,6 @@ void main() {
     });
 
     test("A single step of y' = t", () {
-      // The exact solution from y(0) = 0 is t^2 / 2
       final OdeSolution(:values) = RungeKutta4(
         equations: ['t'],
         variables: ['y'],
@@ -75,7 +72,6 @@ void main() {
     });
 
     test('Exact for polynomials of degree 3 that only depend on t', () {
-      // The exact solution from y(0) = 0 is t^4 - t^2 + t
       final OdeSolution(:values) = RungeKutta4(
         equations: ['4*t^3 - 2*t + 1'],
         variables: ['y'],
@@ -115,7 +111,6 @@ void main() {
     });
 
     test('Lotka-Volterra equations keep their conserved quantity', () {
-      // V(x, y) = x - log(x) + y - log(y) is constant along the solution
       double conserved(List<double> point) =>
           point[0] - math.log(point[0]) + point[1] - math.log(point[1]);
 

@@ -359,7 +359,7 @@ When `end` is smaller than `start`, the equations are integrated backwards in ti
 
 ### Stiff equations
 
-The equations are stiff when their solutions have components that change on very different time scales. Explicit methods, like the Runge-Kutta ones above, are only stable with steps shorter than the fastest time scale, even when it doesn't matter for the accuracy, so they need a huge number of steps. The implicit methods `BackwardEuler` (fixed-step) and `Rosenbrock23` (adaptive, like MATLAB's `ode23s`) are stable with any step size, so use them on stiff equations. For example, Robertson's chemical reactions have rates from `0.04` to `3e7`:
+The equations are stiff when their solutions have components that change on very different time scales. Explicit methods, like the Runge-Kutta ones above, are only stable with steps shorter than the fastest time scale, even when it doesn't matter for the accuracy, so they need a huge number of steps. The implicit methods `BackwardEuler` (fixed-step) and `Rosenbrock23` are stable with any step size, so use them on stiff equations. For example, Robertson's chemical reactions have rates from `0.04` to `3e7`:
 
 ```dart
 const reactions = [

@@ -24,14 +24,12 @@ void main() {
       expect(times[1], const MoreOrLessEquals(0.3, precision: 1e-15));
       expect(times[2], const MoreOrLessEquals(0.5, precision: 1e-15));
 
-      // y' = 1, so y = t - 0.1
       for (var i = 0; i < times.length; ++i) {
         expectValues(values[i], [times[i] - 0.1], precision: 1e-15);
       }
     });
 
     test('Integrates backwards when the end is smaller than the start', () {
-      // y' = y with y(1) = e, so y(0) = 1
       final OdeSolution(:times, :values) = RungeKutta4(
         equations: ['y'],
         variables: ['y'],
@@ -65,7 +63,6 @@ void main() {
     });
 
     test('Interpolates the solution between the times', () {
-      // x' = v and v' = -x, so x = cos(t) and v = -sin(t)
       final solution = RungeKutta4(
         equations: ['v', '-x'],
         variables: ['x', 'v'],
@@ -84,7 +81,6 @@ void main() {
     });
 
     test('Throws when the solution is not finite', () {
-      // sqrt(1 - t) is not defined after t = 1
       expect(
         () => RungeKutta4(
           equations: ['sqrt(1 - t)'],
@@ -97,7 +93,6 @@ void main() {
         throwsA(isA<OdeException>()),
       );
 
-      // The solution of y' = y^2 overflows
       expect(
         () => ExplicitEuler(
           equations: ['y^2'],

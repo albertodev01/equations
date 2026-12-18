@@ -5,8 +5,6 @@ import 'package:test/test.dart';
 
 import '../../double_approximation_matcher.dart';
 
-/// Returns the full `s x s` matrix of the coefficients `a_ij` of [tableau],
-/// with zeros on and above the diagonal.
 List<List<double>> _fullMatrix(ButcherTableau tableau) => List.generate(
   tableau.stages,
   (i) => List.generate(
@@ -27,11 +25,6 @@ List<double> _power(List<double> u, int exponent) =>
 List<double> _times(List<List<double>> matrix, List<double> v) =>
     matrix.map((row) => _dot(row, v)).toList();
 
-/// Returns the order conditions of [order] (exactly) for the weights [b] of
-/// [tableau], as pairs of (left-hand side, expected value). Each condition
-/// comes from a rooted tree with [order] nodes: its expected value is
-/// `1 / gamma`, where `gamma` is the density of the tree. See Hairer, Norsett
-/// and Wanner, "Solving Ordinary Differential Equations I", section II.2.
 List<(double, double)> _orderConditions(
   ButcherTableau tableau,
   List<double> b,
@@ -70,9 +63,6 @@ List<(double, double)> _orderConditions(
   };
 }
 
-/// Checks that the weights [b] of [tableau] give a method of exactly the
-/// given [order]: all the conditions up to [order] hold, and at least one
-/// condition of the next order doesn't (when [order] is lower than 5).
 void expectOrder(ButcherTableau tableau, List<double> b, int order) {
   for (var k = 1; k <= order; ++k) {
     for (final (actual, expected) in _orderConditions(tableau, b, k)) {
@@ -84,8 +74,6 @@ void expectOrder(ButcherTableau tableau, List<double> b, int order) {
     }
   }
 
-  // The conditions of order 6 (20 rooted trees) are not implemented, so the
-  // check that the order is not higher is skipped for order 5
   if (order < 5) {
     expect(
       _orderConditions(
@@ -99,8 +87,6 @@ void expectOrder(ButcherTableau tableau, List<double> b, int order) {
   }
 }
 
-/// Checks the structure of [tableau]: there's one row of [ButcherTableau.a]
-/// per stage, the i-th row has `i` items and `c_i` is the sum of the i-th row.
 void expectConsistent(ButcherTableau tableau) {
   expect(tableau.a.length, equals(tableau.stages));
   expect(tableau.c.length, equals(tableau.stages));

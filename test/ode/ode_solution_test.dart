@@ -6,8 +6,6 @@ import 'package:test/test.dart';
 
 import 'ode_test_utils.dart';
 
-/// Returns an [OdeSolution] with the exact values and derivatives of
-/// `y = t^3 - 2t` at the given [times].
 OdeSolution _cubic(List<double> times) => OdeSolution(
   times: times,
   values: times.map((t) => [t * t * t - 2 * t]).toList(),
@@ -15,8 +13,6 @@ OdeSolution _cubic(List<double> times) => OdeSolution(
   evaluations: times.length,
 );
 
-/// Checks that [create] throws an [OdeException] whose message starts with
-/// [message].
 void _expectThrows(OdeSolution Function() create, String message) {
   expect(
     create,
@@ -238,7 +234,6 @@ void main() {
     });
 
     test('Interpolates each variable of a system', () {
-      // x = t^2 and y = 1 - t^3
       final times = [-1.0, 0.0, 0.5, 2.0];
       final solution = OdeSolution(
         times: times,
@@ -253,8 +248,6 @@ void main() {
     });
 
     test('The interpolation error is proportional to h^4', () {
-      // The maximum error on sin(t) from 0 to 1 with n equally spaced
-      // intervals, checked at 10 points per interval
       double maximumError(int n) {
         final times = List<double>.generate(n + 1, (i) => i / n);
         final solution = OdeSolution(
@@ -299,8 +292,6 @@ void main() {
   });
 
   group('denseOdeSolution', () {
-    // y = t^2: on [0, 1], y(s) = s^2 and on [1, 3], y(1 + 2s) = 1 + 4s + 4s^2.
-    // The derivatives are wrong on purpose, to check that they're not used
     OdeSolution create() => denseOdeSolution(
       times: [0, 1, 3],
       values: [

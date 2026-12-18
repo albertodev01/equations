@@ -40,7 +40,6 @@ void main() {
     });
 
     test('Integrates backwards when the end is smaller than the start', () {
-      // y' = y with y(1) = e, so y(0) = 1
       final OdeSolution(:times, :values) = RungeKuttaFehlberg(
         equations: ['y'],
         variables: ['y'],
@@ -85,7 +84,6 @@ void main() {
     });
 
     test('Interpolates the solution between the times', () {
-      // y' = -2 * t * y with y(0) = 1, so y = exp(-t^2)
       for (final (start, end) in [(0.0, 2.0), (2.0, 0.0)]) {
         final solution = DormandPrince(
           equations: ['-2*t*y'],

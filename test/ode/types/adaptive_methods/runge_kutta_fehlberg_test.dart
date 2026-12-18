@@ -8,7 +8,6 @@ import '../../ode_test_utils.dart';
 void main() {
   group('RungeKuttaFehlberg', () {
     test('Smoke test', () {
-      // The harmonic oscillator x'' = -x, whose solution is x(t) = cos(t)
       final OdeSolution(:times, :values, :evaluations) = RungeKuttaFehlberg(
         equations: ['v', '-x'],
         variables: ['x', 'v'],
@@ -28,7 +27,6 @@ void main() {
     });
 
     test('The error decreases with the tolerance', () {
-      // The solution of y' = -2 * t * y with y(0) = 1 is exp(-t^2)
       var previousSteps = 0;
 
       for (final tolerance in [1e-4, 1e-7, 1e-10]) {
@@ -54,8 +52,6 @@ void main() {
     });
 
     test('Evaluations per step', () {
-      // The error of y' = 1 is zero, so no step is rejected: the steps are
-      // 0.01, 0.05, 0.25 and then the remaining 0.69
       final OdeSolution(:times, :evaluations) = RungeKuttaFehlberg(
         equations: ['1'],
         variables: ['y'],

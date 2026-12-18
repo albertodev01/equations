@@ -52,8 +52,6 @@ LinearSolver? shiftedJacobianSolver({
   );
 
   try {
-    // The factorization is computed by the first call, which throws when the
-    // matrix is singular.
     solver.solve();
   } on SystemSolverException {
     return null;

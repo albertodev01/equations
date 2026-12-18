@@ -60,7 +60,6 @@ void main() {
       expectValues(values.first, [0, 0]);
       expectValues(values.last, [4, 0.75]);
 
-      // The derivatives of x and y are 1 and s, evaluated once at each time
       expect(derivatives, hasLength(5));
       for (var i = 0; i < times.length; ++i) {
         expectValues(derivatives[i], [1, times[i]]);
@@ -85,7 +84,6 @@ void main() {
             },
       );
 
-      // 3 evaluations per step and one at each of the 5 times
       expect(evaluations, equals(12 + 5));
       expectValues(values.last, [1, 1]);
     });
@@ -133,7 +131,6 @@ void main() {
         absoluteTolerance: 1e-6,
       );
 
-      // The scales are 1e-6 + 1e-6 * 3 and 1e-6 + 1e-6 * 2
       expect(
         norm,
         MoreOrLessEquals(math.sqrt((1 / 16 + 4 / 9) / 2)),
@@ -178,7 +175,6 @@ void main() {
         return values;
       }
 
-      // The first guess is 0.01 and the second one is (0.01 * scale)^(1/6)
       final size = estimate(function);
       const scale = 1e-9 + 1e-6;
 
@@ -239,8 +235,6 @@ void main() {
     };
 
     test('Evaluations per step and step size growth', () {
-      // The error of y' = 1 is zero, so each step is 5 times longer than the
-      // previous one: 0.01, 0.05, 0.25 and then the remaining 0.69
       final solver = DormandPrince(
         equations: ['1'],
         variables: ['y'],
@@ -282,7 +276,6 @@ void main() {
     });
 
     test('Interpolates with the dense output of the pair', () {
-      // The same pair without dense output, which uses Hermite interpolation
       const dormandPrince = EmbeddedButcherTableau.dormandPrince;
       final hermite = EmbeddedButcherTableau(
         tableau: dormandPrince.tableau,
@@ -298,7 +291,6 @@ void main() {
         end: 2,
       );
 
-      // The maximum error of the interpolation, y = exp(-t^2)
       double maximumError(OdeSolution solution) =>
           List<double>.generate(201, (i) => i / 100)
               .map(
@@ -309,7 +301,6 @@ void main() {
       final dense = adaptiveSolve(solver, pair: dormandPrince);
       final cubic = adaptiveSolve(solver, pair: hermite);
 
-      // Same steps, different interpolation
       expect(dense.times, orderedEquals(cubic.times));
       expect(dense.evaluations, equals(cubic.evaluations));
       expect(maximumError(dense), lessThan(1e-5));
@@ -356,7 +347,6 @@ void main() {
     });
 
     test('Throws when the step size becomes too small', () {
-      // Both solutions stop existing at t = 1
       for (final equation in ['y^2', 'sqrt(1 - t)']) {
         expect(
           () => adaptiveSolve(
@@ -381,8 +371,6 @@ void main() {
     });
 
     test('Rejects the steps whose values are not finite', () {
-      // The error estimate is negligible, but the solution overflows after
-      // t = (1.7976931348623157e308 - 1.797e308) / 1e305, which is about 0.69
       expect(
         () => adaptiveSolve(
           DormandPrince(
@@ -430,7 +418,6 @@ void main() {
   });
 
   group('adaptiveSolveWith', () {
-    // y' = 1, whose solution y = t is computed exactly by an Euler step
     final solver = DormandPrince(
       equations: ['1'],
       variables: ['y'],
@@ -506,9 +493,6 @@ void main() {
     });
 
     test('The step size depends on the order of the error', () {
-      // The solution of y' = 0 is zero, so the scaled error is the error
-      // divided by the absolute tolerance, which is 1/32. The step size is
-      // multiplied by 0.9 * 32^(1 / (q + 1)), which is 1.8 when q = 4
       final constant = DormandPrince(
         equations: ['0'],
         variables: ['y'],
@@ -528,8 +512,6 @@ void main() {
     });
 
     test('Interpolates with the dense output of every step', () {
-      // The polynomial y + s * h + s^2 * h is not the exact solution, so it
-      // can be told apart from Hermite interpolation (which is exact)
       List<List<double>> dense(double stepSize) => [
         [stepSize],
         [stepSize],
@@ -547,7 +529,6 @@ void main() {
         precision: 1e-15,
       );
 
-      // When a step has no dense output, Hermite interpolation is used
       var isFirstStep = true;
       final withoutDenseOutput = adaptiveSolveWith(
         solver,

@@ -1,8 +1,6 @@
 import 'package:equations/equations.dart';
 import 'package:test/test.dart';
 
-/// A solver that makes a single step of Euler's method, used to test the
-/// behavior shared by all [OdeSolver] types.
 final class _SingleStepSolver extends OdeSolver {
   new({
     required super.equations,
@@ -33,8 +31,6 @@ final class _SingleStepSolver extends OdeSolver {
   }
 }
 
-/// Another solver type, used to check that solvers of different types are not
-/// equal.
 final class _OtherSolver extends OdeSolver {
   new({
     required super.equations,
@@ -118,7 +114,6 @@ void main() {
       expect(solver.evaluateOn(3, [2]), orderedEquals([6.0]));
       expect('$solver', equals('d(y)/dx = [x*y]'));
 
-      // The time variable is no longer 't', so 't' is an unknown name
       expect(
         () => _SingleStepSolver(
           equations: ['t*y'],

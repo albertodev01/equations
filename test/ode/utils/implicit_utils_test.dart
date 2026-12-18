@@ -7,9 +7,6 @@ import '../ode_test_utils.dart';
 void main() {
   group('odeJacobian', () {
     test('Partial derivatives with respect to the variables', () {
-      // f(t, x, y) = (t * x * y, x^2 + 3y), whose Jacobian is
-      // | t*y  t*x |
-      // | 2x   3   |
       var evaluations = 0;
       final jacobian = odeJacobian(
         function: (time, values) {
@@ -40,7 +37,6 @@ void main() {
     );
 
     test('Solves (I - factor * J) * x = b', () {
-      // I - 0.5 * J = [[0.5, -1], [-1.5, -1]], and x = (2, 1) gives b
       final solve = shiftedJacobianSolver(jacobian: jacobian, factor: 0.5);
 
       expect(solve, isNotNull);
@@ -49,7 +45,6 @@ void main() {
     });
 
     test('Returns null when the matrix is singular', () {
-      // I - 1 * I is the zero matrix
       expect(
         shiftedJacobianSolver(
           jacobian: RealMatrix.diagonal(rows: 2, columns: 2, diagonalValue: 1),

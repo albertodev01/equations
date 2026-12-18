@@ -13,7 +13,6 @@ double _tanh(double x) => (math.exp(2 * x) - 1) / (math.exp(2 * x) + 1);
 void main() {
   group('ShootingMethod', () {
     test('Smoke test', () {
-      // y'' = -y with y(0) = 0 and y(pi/2) = 1, whose solution is sin(t)
       final solver = ShootingMethod(
         equations: ['v', '-y'],
         variables: ['y', 'v'],
@@ -41,15 +40,10 @@ void main() {
         [math.sin(1), math.cos(1)],
         precision: 1e-6,
       );
-      // The evaluations of all the initial value problems are counted: a
-      // linear problem needs at least three of them (the initial guess, the
-      // Jacobian and the corrected guess)
       expect(evaluations, greaterThan(3 * (times.length - 1)));
     });
 
     test('Nonlinear problem', () {
-      // y'' = (y')^2 with y(0) = 0 and y(1) = 1, whose solution is
-      // -log(1 - c * t) with c = 1 - 1/e
       final OdeSolution(:values) = ShootingMethod(
         equations: ['v', 'v^2'],
         variables: ['y', 'v'],
@@ -64,10 +58,6 @@ void main() {
     });
 
     test("Bratu's problem has two solutions", () {
-      // y'' = -e^y with y(0) = y(1) = 0. The solutions are
-      // y(t) = -2 * log(cosh((t - 1/2) * k / 2) / cosh(k / 4)), where k is a
-      // root of k = sqrt(2) * cosh(k / 4). The smaller root is the limit of
-      // the fixed point iterations
       var k = 1.0;
       for (var i = 0; i < 100; ++i) {
         k = math.sqrt2 * _cosh(k / 4);
@@ -97,8 +87,6 @@ void main() {
         );
       }
 
-      // The other solution is much larger, and it's found from a guess
-      // close to it
       final upper = create(initialGuess: [10]).solve();
       expect(upper.values.first.last, greaterThan(10));
       expect(upper.evaluateAt(0.5).first, greaterThan(4));
@@ -109,7 +97,6 @@ void main() {
     });
 
     test('All the conditions at the end', () {
-      // y'' = 6t with y(1) = 1 and y'(1) = 3, whose solution is t^3
       final OdeSolution(:values) = ShootingMethod(
         equations: ['v', '6*t'],
         variables: ['y', 'v'],
@@ -123,8 +110,6 @@ void main() {
     });
 
     test('A condition on the derivative', () {
-      // y'' = -y with y'(0) = 1 and y(1) = sin(1) + 2 * cos(1), whose
-      // solution is sin(t) + 2 * cos(t)
       final OdeSolution(:values) = ShootingMethod(
         equations: ['v', '-y'],
         variables: ['y', 'v'],
@@ -138,7 +123,6 @@ void main() {
     });
 
     test('No unknown start values', () {
-      // It's an initial value problem, solved by a single shot
       final solution = ShootingMethod(
         equations: ['v', '-y'],
         variables: ['y', 'v'],
@@ -160,12 +144,10 @@ void main() {
 
       expect(solution.values, equals(expected.values));
       expect(solution.evaluations, equals(expected.evaluations));
-      // The interpolation of DormandPrince is kept
       expect(solution.evaluateAt(0.3), equals(expected.evaluateAt(0.3)));
     });
 
     test('The end can be smaller than the start', () {
-      // y'' = -y with y(pi/2) = 1 and y(0) = 0, whose solution is sin(t)
       final OdeSolution(:times, :values) = ShootingMethod(
         equations: ['v', '-y'],
         variables: ['y', 'v'],
@@ -181,7 +163,6 @@ void main() {
     });
 
     test('Custom time variable', () {
-      // y'' = 6x with y(0) = 0 and y(1) = 1, whose solution is x^3
       final OdeSolution(:values) = ShootingMethod(
         equations: ['v', '6*x'],
         variables: ['y', 'v'],
@@ -211,7 +192,6 @@ void main() {
 
       expectValues(stiff.values.first, [0, 1], precision: 1e-4);
 
-      // Rosenbrock23 has order 2, so it needs more steps than DormandPrince
       final nonStiff = ShootingMethod(
         equations: ['v', '-y'],
         variables: ['y', 'v'],
@@ -228,9 +208,6 @@ void main() {
     });
 
     test('Problem with fast growing solutions', () {
-      // y'' = 100 * y with y(0) = 1 and y(1) = 0. The solution is
-      // sinh(10 * (1 - t)) / sinh(10), so y'(0) = -10 / tanh(10), and the
-      // other solutions grow like exp(10 * t)
       final OdeSolution(:values) = ShootingMethod(
         equations: ['v', '100*y'],
         variables: ['y', 'v'],
@@ -245,10 +222,6 @@ void main() {
     });
 
     test('Throws when the solutions grow too quickly', () {
-      // y'' = 2500 * y with y(0) = 1 and y(1) = 0, whose solution has
-      // y'(0) = -50 / tanh(50), which is -50 in double precision. A change
-      // of y'(0) by a single ulp changes y(1) by about 3e5, so y(1) can't be
-      // made close to zero
       expect(
         () => ShootingMethod(
           equations: ['v', '2500*y'],
@@ -272,10 +245,6 @@ void main() {
     });
 
     test('Halves the Newton step when the shot cannot be integrated', () {
-      // y'' = (y')^2 with y(0) = 0 and y(1) = 3, whose solution is
-      // -log(1 - c * t) with c = 1 - e^-3. The first Newton step from c = 0
-      // is about c = 3, whose solution has a singularity at t = 1/3, so the
-      // step is halved until it can be integrated
       final OdeSolution(:values) = ShootingMethod(
         equations: ['v', 'v^2'],
         variables: ['y', 'v'],
@@ -290,8 +259,6 @@ void main() {
     });
 
     test('Converges on the last iteration', () {
-      // A linear problem converges with a single Newton step, which is the
-      // only iteration allowed
       final OdeSolution(:values) = ShootingMethod(
         equations: ['v', '-y'],
         variables: ['y', 'v'],
@@ -327,9 +294,6 @@ void main() {
     });
 
     test('Throws when the problem has no solution', () {
-      // The solutions of y'' = -y with y(0) = 0 are c * sin(t), which are all
-      // zero at pi. The computed y(pi) is not exactly zero, but its changes
-      // are as small as the errors of the integration
       expect(
         () => ShootingMethod(
           equations: ['v', '-y'],
@@ -352,8 +316,6 @@ void main() {
     });
 
     test('Problem with infinitely many solutions', () {
-      // The solutions of y'' = -y with y(0) = y(pi) = 0 are c * sin(t): the
-      // default guess y'(0) = 0 is one of them
       final OdeSolution(:values) = ShootingMethod(
         equations: ['v', '-y'],
         variables: ['y', 'v'],
@@ -368,9 +330,6 @@ void main() {
     });
 
     test('Throws when the Jacobian matrix is singular', () {
-      // p' = 0, q' = 0, w' = p + q and u' = p + q, with w(0) = u(0) = 0 and
-      // w(1) = u(1) = 1: both conditions only depend on p + q, so the
-      // columns of the Jacobian matrix are equal
       expect(
         () => ShootingMethod(
           equations: ['0', '0', 'p + q', 'p + q'],
@@ -394,9 +353,6 @@ void main() {
     });
 
     test('Throws when a shot of the Jacobian cannot be integrated', () {
-      // The solution of v' = v^2 with v(0) = c is c / (1 - c * t), which has
-      // a singularity at t = 1/c. It's defined on [0, 1] when c = 0.99999,
-      // but not when c is increased to approximate the Jacobian matrix
       expect(
         () => ShootingMethod(
           equations: ['v', 'v^2'],
@@ -421,8 +377,6 @@ void main() {
     });
 
     test('Throws when the initial guess cannot be integrated', () {
-      // The solution of v' = v^2 with v(0) = 2 is 2 / (1 - 2t), which has a
-      // singularity at t = 1/2
       expect(
         () => ShootingMethod(
           equations: ['v', 'v^2'],

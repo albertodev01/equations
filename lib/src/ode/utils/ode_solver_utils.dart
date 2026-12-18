@@ -118,16 +118,10 @@ double scaledErrorNorm({
 }
 
 /// Estimates the size of the first step of a method of the given [order],
-/// starting from [values] at [time], where [slope] is `f(time, values)`. The
-/// step goes towards [direction], which is `1` or `-1`, and the returned size
-/// is positive and never larger than [maximumStepSize].
+/// starting from [values] at [time], where [slope] is `f(time, values)`.
 ///
-/// This is the algorithm described by Hairer, Norsett and Wanner in "Solving
-/// Ordinary Differential Equations I", section II.4. It makes an Euler step
-/// of size `h0 = 0.01 * ||y|| / ||f||` to estimate the second derivative `y''`
-/// and then chooses `h` such that `h^(order + 1) * max(||f||, ||y''||)` is
-/// about `0.01`, where the norms are scaled by the tolerances. The function
-/// is evaluated once.
+/// The step goes towards [direction], which is `1` or `-1`, and the returned
+/// size is positive and never larger than [maximumStepSize].
 double initialStepSize({
   required OdeFunction function,
   required double time,
@@ -285,10 +279,7 @@ OdeSolution adaptiveSolve(
 ///
 /// where `err` is the [scaledErrorNorm] of the error estimate. The factor is
 /// kept between 0.2 and 5, and it's never larger than 1 right after a
-/// rejected step. A step is rejected when `err > 1` or when the new values
-/// are not finite. The step is shortened so that the last one ends exactly at
-/// [OdeSolver.end], and it's extended by up to 1% to avoid a last step that
-/// is much shorter than the previous ones.
+/// rejected step.
 ///
 /// The slope at the end of each accepted step is the derivative of the
 /// solution at that time, and it is also the first slope of the next step.

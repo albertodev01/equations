@@ -107,9 +107,7 @@ final class OdeSolution {
   }
 
   /// The values of the independent variable at which the solution has been
-  /// computed, which are strictly increasing (or strictly decreasing, when
-  /// the equations have been integrated backwards). This list cannot be
-  /// modified.
+  /// computed, which are strictly increasing This list cannot be modified.
   final List<double> times;
 
   /// The value of each variable at each time: `values[i]` contains the
@@ -169,9 +167,6 @@ final class OdeSolution {
       );
     }
 
-    // Binary search of the two consecutive times around the given one, which
-    // are such that times[low] <= time <= times[high] when the times are
-    // increasing (with reversed inequalities when they are decreasing).
     final isIncreasing = last > first;
     var low = 0;
     var high = times.length - 1;
@@ -267,10 +262,9 @@ OdeSolution denseOdeSolution({
 }
 
 /// Returns a copy of [solution] whose number of evaluations is [evaluations],
-/// with the same interpolation. This function is not exported by the
-/// package: it's used by the solvers that solve many initial value problems
-/// to get a single solution, such as [ShootingMethod], to count all their
-/// evaluations.
+/// with the same interpolation.
+///
+/// This function is internal-use only and not exported by the package.
 OdeSolution withEvaluations(OdeSolution solution, int evaluations) =>
     OdeSolution._(
       times: solution.times,

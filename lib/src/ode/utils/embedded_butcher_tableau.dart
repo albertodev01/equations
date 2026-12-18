@@ -87,9 +87,6 @@ final class EmbeddedButcherTableau {
 
   /// The Dormand-Prince 5(4) pair, which continues with the fifth-order
   /// solution.
-  ///
-  /// See J. R. Dormand and P. J. Prince, "A family of embedded Runge-Kutta
-  /// formulae", Journal of Computational and Applied Mathematics 6 (1), 1980.
   static const dormandPrince = EmbeddedButcherTableau(
     tableau: ButcherTableau(
       a: [
@@ -115,9 +112,6 @@ final class EmbeddedButcherTableau {
     ],
     order: 5,
     embeddedOrder: 4,
-    // The continuous extension of order 4 by Shampine, described by Hairer,
-    // Norsett and Wanner in "Solving Ordinary Differential Equations I",
-    // section II.6, in the form used by SciPy's RK45.
     denseOutput: [
       [
         1,
@@ -192,10 +186,7 @@ final class EmbeddedButcherTableau {
   int get errorOrder => math.min(order, embeddedOrder);
 
   /// Whether the last slope of a step is equal to the first slope of the next
-  /// step ("first same as last"). This happens when the last stage is
-  /// evaluated at the end of the step (`c_s = 1`) and at the values computed
-  /// by the step (the last row of `a` is equal to `b`), so the next step can
-  /// reuse it instead of evaluating the function again.
+  /// step ("first same as last").
   bool get firstSameAsLast {
     final lastRow = tableau.a.last;
     final weights = tableau.b;

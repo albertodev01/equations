@@ -32,9 +32,7 @@ import 'package:equations/src/ode/utils/ode_solver_utils.dart';
 ///   change on very different time scales. The method is stable with any
 ///   step size when the exact solution decays (for example, `y' = -k * y`
 ///   decays with any `h > 0`), so the step size only depends on the accuracy
-///   required on the slow components. Explicit methods, instead, need steps
-///   shorter than the fastest time scale even when it doesn't matter for the
-///   accuracy.
+///   required on the slow components.
 ///
 ///   - Each iteration of Newton's method evaluates the equations `2n + 1`
 ///   times, where `n` is the number of equations, to compute the Jacobian

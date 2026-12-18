@@ -9,7 +9,6 @@ import '../../ode_test_utils.dart';
 void main() {
   group('DormandPrince', () {
     test('Smoke test', () {
-      // The harmonic oscillator x'' = -x, whose solution is x(t) = cos(t)
       final OdeSolution(:times, :values, :evaluations) = DormandPrince(
         equations: ['v', '-x'],
         variables: ['x', 'v'],
@@ -29,7 +28,6 @@ void main() {
     });
 
     test('The error decreases with the tolerance', () {
-      // The solution of y' = -2 * t * y with y(0) = 1 is exp(-t^2)
       var previousSteps = 0;
 
       for (final tolerance in [1e-4, 1e-7, 1e-10]) {
@@ -55,8 +53,6 @@ void main() {
     });
 
     test('Evaluations per step', () {
-      // The error of y' = 1 is zero, so no step is rejected: the steps are
-      // 0.01, 0.05, 0.25 and then the remaining 0.69
       final OdeSolution(:times, :evaluations) = DormandPrince(
         equations: ['1'],
         variables: ['y'],
@@ -102,7 +98,6 @@ void main() {
     });
 
     test('Lotka-Volterra equations keep their conserved quantity', () {
-      // V(x, y) = x - log(x) + y - log(y) is constant along the solution
       double conserved(List<double> point) =>
           point[0] - math.log(point[0]) + point[1] - math.log(point[1]);
 
@@ -125,9 +120,6 @@ void main() {
     });
 
     test('Needs many steps on stiff equations', () {
-      // The solution of y' = -1000 * (y - cos(t)) quickly gets close to
-      // cos(t), which is smooth, but the step size must stay below about
-      // 3.3 / 1000 to keep the method stable
       final OdeSolution(:times, :values) = DormandPrince(
         equations: ['-1000*(y - cos(t))'],
         variables: ['y'],
