@@ -9,7 +9,7 @@ environment:
 
 dependencies:
   fraction: ^6.0.1
-  petitparser: ^7.1.0
+  petitparser: ^7.3.0
 
 dev_dependencies:
   test: ^1.33.0
