@@ -29,7 +29,7 @@ typedef _Evaluator = double Function(double value);
 ///   - sin(x) (sine of `x`)
 ///   - cos(x) (cosine of `x`)
 ///   - tan(x) (tangent of `x`)
-///   - log(x) (natural logarithm of `x`)
+///   - log(x) or ln(x) (natural logarithm of `x`)
 ///   - acos(x) (arc cosine of `x`)
 ///   - asin(x) (arc sine of `x`)
 ///   - atan(x) (arc tangent of `x`)
@@ -134,6 +134,7 @@ final class ExpressionParser {
       'cos': math.cos,
       'tan': math.tan,
       'log': math.log,
+      'ln': math.log,
       'acos': math.acos,
       'asin': math.asin,
       'atan': math.atan,

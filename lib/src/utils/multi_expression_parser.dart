@@ -41,7 +41,7 @@ typedef _Evaluator = double Function(List<double> values);
 ///   - sin(a) (sine of `a`)
 ///   - cos(a) (cosine of `a`)
 ///   - tan(a) (tangent of `a`)
-///   - log(a) (natural logarithm of `a`)
+///   - log(a) or ln(a) (natural logarithm of `a`)
 ///   - acos(a) (arc cosine of `a`)
 ///   - asin(a) (arc sine of `a`)
 ///   - atan(a) (arc tangent of `a`)
@@ -176,6 +176,7 @@ final class MultiExpressionParser {
     'cos': math.cos,
     'tan': math.tan,
     'log': math.log,
+    'ln': math.log,
     'acos': math.acos,
     'asin': math.asin,
     'atan': math.atan,

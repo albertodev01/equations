@@ -105,7 +105,7 @@ final brent = Brent(function: 'x^3-x-2', a: 1, b: 2);
 print(brent.solve().guesses.last); // 1.5213797068045676
 ```
 
-Functions are parsed by `ExpressionParser`, which supports `+`, `-`, `*`, `/`, `^`, functions such as `sqrt`, `abs`, `sin`, `cos`, `log` and constants such as `pi` and `e`. You can also use the parser directly:
+Functions are parsed by `ExpressionParser`, which supports `+`, `-`, `*`, `/`, `^`, functions such as `sqrt`, `abs`, `sin`, `cos`, `log` (or `ln`, both are the natural logarithm) and constants such as `pi` and `e`. You can also use the parser directly:
 
 ```dart
 print(const ExpressionParser().evaluateOn('sqrt(x)+2*x', 4)); // 10.0

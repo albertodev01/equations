@@ -256,6 +256,38 @@ void main() {
       );
     });
 
+    test('ln is the same as log', () {
+      const parser = ExpressionParser();
+
+      expect(parser.evaluate('ln(1)'), equals(0));
+      expect(parser.evaluate('ln(e)'), equals(1));
+      expect(parser.evaluate('ln(10)'), equals(math.log(10)));
+      expect(parser.evaluate('ln(0)'), equals(double.negativeInfinity));
+      expect(parser.evaluate('ln(-1)'), isNaN);
+
+      const expressions = {
+        'ln(x)': 'log(x)',
+        'ln(x)^2 - 1': 'log(x)^2 - 1',
+        '2ln(x)': '2*log(x)',
+        'xln(x)': 'x*log(x)',
+        'ln(ln(x + 3))': 'log(log(x + 3))',
+      };
+
+      for (final MapEntry(key: ln, value: log) in expressions.entries) {
+        for (final x in [0.5, 1.0, 4.0]) {
+          expect(
+            parser.evaluateOn(ln, x),
+            equals(parser.evaluateOn(log, x)),
+            reason: '$ln at x = $x',
+          );
+        }
+      }
+
+      for (final expression in ['ln', 'ln x', 'ln()', 'Ln(x)']) {
+        expect(expression.isRealFunction, isFalse, reason: expression);
+      }
+    });
+
     test(
       'Smoke test - x variable',
       () {
