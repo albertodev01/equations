@@ -534,7 +534,7 @@ void main() {
     });
 
     test('The functions must be valid', () {
-      for (final function in ['x + z', '3x - 1', 'x +', 'foo(x)']) {
+      for (final function in ['x + z', 'x3 - 1', 'x +', 'foo(x)']) {
         expectThrows(
           () => NewtonSystem(
             functions: ['x - y', function],

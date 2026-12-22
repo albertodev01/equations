@@ -1,3 +1,8 @@
+## 7.3.0
+
+ - `ExpressionParser` and `MultiExpressionParser` support the implicit multiplication before a name, a function or a parenthesis, such as `2x`, `2e^(-x^2)` or `(x + 1)(x - 1)`. It has the same precedence as `*` and `/`, so `1/2x` is `(1/2)*x`. Expressions that were already valid are evaluated as before, but some strings that used to be rejected are now valid (for example, `'2x'.isRealFunction` is `true`)
+ - `ExpressionParser` and `MultiExpressionParser` support numbers in scientific notation, such as `1.5e3` or `1e-7`
+
 ## 7.2.0
 
  - **BREAKING**: In `ExpressionParser` and `MultiExpressionParser`, the power now binds more tightly than the negation, as usual in math: `-x^2` is `-(x^2)` (it was `(-x)^2`) and `-2^2` is `-4` (it was `4`). Negative exponents still work, so `2^-x` is `2^(-x)`. Write `(-x)^2` for the old behavior

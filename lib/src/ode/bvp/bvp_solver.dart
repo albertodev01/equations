@@ -65,7 +65,7 @@ import 'package:equations/src/ode/utils/ode_validation.dart';
 ///
 /// The equations are parsed by [MultiExpressionParser], with the same rules
 /// of [OdeSolver]: they can only contain the given variables and the time
-/// variable (`t` by default), and the product requires the star (*) symbol.
+/// variable (`t` by default).
 ///
 /// ## Available solvers
 ///

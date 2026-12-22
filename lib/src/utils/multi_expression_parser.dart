@@ -29,8 +29,7 @@ typedef _Evaluator = double Function(List<double> values);
 ///
 /// The expression syntax is the same as the one of [ExpressionParser]: the
 /// operators, the functions, the constants and their precedence are identical.
-/// The product requires the star (*) symbol. Here's a list of all the
-/// operators supported by the parser:
+/// Here's a list of all the operators supported by the parser:
 ///
 ///   - + (sum)
 ///   - - (difference and negation)
@@ -55,12 +54,27 @@ typedef _Evaluator = double Function(List<double> values);
 ///   1. parentheses and functions (`sqrt(...)`, `sin(...)`, ...)
 ///   2. power (`^`), which is right-associative: `2^3^2` is `2^(3^2)`
 ///   3. negation (`-`)
-///   4. product (`*`) and division (`/`), from left to right
+///   4. product (`*` or implicit) and division (`/`), from left to right
 ///   5. sum (`+`) and difference (`-`), from left to right
 ///
 /// As usual in math, the power binds more tightly than the negation, so
 /// `-x^2` is evaluated as `-(x^2)`. The exponent can be negative, as in
 /// `2^-x`, which is `2^(-x)`.
+///
+/// The product symbol can be omitted before a name, a function or an opening
+/// parenthesis: `2x`, `2sin(x)`, `2(x + 1)` and `(x + 1)(x - 1)` are all valid.
+/// The implicit product is the same as the explicit one, precedence included:
+///
+///   - `1/2x` is `(1/2)*x`, exactly like `1/2*x`
+///   - `2x^2` is `2*(x^2)`
+///   - `e^2x` is `(e^2)*x`: write `e^(2x)` to have the product in the exponent
+///
+/// A number cannot be on the right of an implicit product, so `x2`, `2 3` and
+/// `(x)2` are not valid.
+///
+/// Numbers can use the scientific notation, with a lowercase `e` and no spaces:
+/// `1.5e3` is `1500` and `2e-3` is `0.002`. Write `2*e - 3` if `e` is Euler's
+/// number.
 ///
 /// This parser is also able to recognize some constants:
 ///
@@ -72,7 +86,9 @@ typedef _Evaluator = double Function(List<double> values);
 ///
 /// Names are always read as a whole: with the variables `x1` and `x10`, the
 /// expression `x10 - x1` subtracts `x1` from `x10`. A name that is neither a
-/// variable nor a constant makes the expression invalid.
+/// variable nor a constant makes the expression invalid. For this reason, the
+/// implicit product of two names needs a space: with the variables `x` and `y`,
+/// `x y` is `x*y` but `xy` is not valid, and `x(y + 1)` is `x*(y + 1)`.
 /// {@endtemplate}
 final class MultiExpressionParser {
   /// {@macro multi_expression_parser}
@@ -230,6 +246,9 @@ final class MultiExpressionParser {
     final number = digit()
         .plus()
         .seq(char('.').seq(digit().plus()).optional())
+        .seq(
+          char('e').seq(anyOf('+-').optional()).seq(digit().plus()).optional(),
+        )
         .flatten()
         .trim()
         .map<_Evaluator>((value) {
@@ -279,6 +298,15 @@ final class MultiExpressionParser {
         char('/').trim(),
         (a, _, b) =>
             (values) => a(values) / b(values),
+      )
+      // The implicit product, as in '2x'. This operator doesn't consume any
+      // character: it only checks that a name, a function or a parenthesis
+      // follows. Numbers and signs are left out, so that 'x2' is not valid
+      // and 'x -1' is still a difference.
+      ..left(
+        [letter(), char('(')].toChoiceParser().and(),
+        (a, _, b) =>
+            (values) => a(values) * b(values),
       );
     builder.group()
       ..left(
@@ -324,8 +352,7 @@ final class MultiExpressionParser {
     if (evaluator == null) {
       throw ExpressionParserException(
         'The given expression cannot be parsed! Make sure that all operators '
-        'are supported and that the only variables are $variables. Make also '
-        "sure that the product of two values explicitly has the '*' symbol.",
+        'are supported and that the only variables are $variables.',
       );
     }
 
@@ -340,7 +367,8 @@ final class MultiExpressionParser {
   ///   - `"sin(x) - y^2"` // Good
   ///   - `"10 + 8"` // Good
   ///   - `"x*z"` // Bad, 'z' is not a variable
-  ///   - `"3x - y"` // Bad, the product needs the '*' symbol
+  ///   - `"3x - y"` // Good, same as `"3*x - y"`
+  ///   - `"xy"` // Bad, 'xy' is read as a single name
   ///
   /// A valid expression is cached, so evaluating it later with [evaluateOn]
   /// doesn't parse it again.

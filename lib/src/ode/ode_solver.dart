@@ -106,8 +106,7 @@ import 'package:equations/src/ode/utils/ode_validation.dart';
 ///
 /// The equations are parsed by [MultiExpressionParser], so they use its syntax
 /// and they can only contain the given variables and the time variable (`t`
-/// by default). The product requires the star (*) symbol, so `2x` must be
-/// written as `2*x`.
+/// by default).
 ///
 /// The solution is computed from [start] to [end]. When [end] is smaller than
 /// [start], the equations are integrated backwards in time.

@@ -42,7 +42,7 @@ void main() {
 
     test('Malformed equation string', () {
       expect(
-        const Ridders(function: '5x^2-2', a: 0, b: 2).solve,
+        const Ridders(function: '5*x^^2-2', a: 0, b: 2).solve,
         throwsA(isA<ExpressionParserException>()),
       );
     });
