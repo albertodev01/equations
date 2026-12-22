@@ -251,7 +251,7 @@ void main() {
     });
 
     test('The equations must be valid', () {
-      for (final equation in ['x + z', '3x - 1', 'x +', 'foo(t)', 's']) {
+      for (final equation in ['x + z', 'x3 - 1', 'x +', 'foo(t)', 's']) {
         expectThrows(
           () => _SingleStepSolver(
             equations: ['x - y', equation],

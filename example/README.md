@@ -105,13 +105,13 @@ final brent = Brent(function: 'x^3-x-2', a: 1, b: 2);
 print(brent.solve().guesses.last); // 1.5213797068045676
 ```
 
-Functions are parsed by `ExpressionParser`, which supports `+`, `-`, `*`, `/`, `^`, functions such as `sqrt`, `abs`, `sin`, `cos`, `log` and constants such as `pi` and `e`. You can also use the parser directly:
+Functions are parsed by `ExpressionParser`, which supports `+`, `-`, `*`, `/`, `^`, functions such as `sqrt`, `abs`, `sin`, `cos`, `log` (or `ln`, both are the natural logarithm) and constants such as `pi` and `e`. You can also use the parser directly:
 
 ```dart
 print(const ExpressionParser().evaluateOn('sqrt(x)+2*x', 4)); // 10.0
 ```
 
-> **Note:** Multiplication always needs the `*` symbol (write `2*x`, not `2x`). As usual in math, the power binds more tightly than the negation, so `-x^2` means `-(x^2)`: write `(-x)^2` to square a negative value.
+> **Note:** The `*` symbol can be omitted before a name, a function or a parenthesis, so `2x` is `2*x`. The implicit product has the same precedence as `*` and `/`: `1/2x` is `(1/2)*x` and `e^2x` is `(e^2)*x`, so write `e^(2x)` to have the product in the exponent. As usual in math, the power binds more tightly than the negation, so `-x^2` means `-(x^2)`: write `(-x)^2` to square a negative value.
 
 ## Systems of equations
 

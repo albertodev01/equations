@@ -42,7 +42,7 @@ void main() {
 
     test('Malformed equation string', () {
       expect(
-        const RegulaFalsi(function: '3x^2 + 5x - 1', a: 1, b: 8).solve,
+        const RegulaFalsi(function: '3*x^2 + 5*x -', a: 1, b: 8).solve,
         throwsA(isA<ExpressionParserException>()),
       );
     });

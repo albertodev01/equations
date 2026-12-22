@@ -35,7 +35,7 @@ void main() {
     test('Malformed equation string', () {
       expect(
         () {
-          const Bisection(function: '2x - 6', a: 1, b: 8).solve();
+          const Bisection(function: '2*x - ', a: 1, b: 8).solve();
         },
         throwsA(isA<ExpressionParserException>()),
       );

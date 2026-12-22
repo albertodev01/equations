@@ -98,6 +98,7 @@ void main() {
         'cos(x)',
         'tan(x)',
         'log(x)',
+        'ln(x)',
         'acos(x / 2)',
         'asin(x / 2)',
         'atan(x)',
@@ -141,14 +142,74 @@ void main() {
       expect(greek.isValidExpression('y'), isFalse);
     });
 
+    test('Implicit multiplication', () {
+      final parser = MultiExpressionParser(variables: ['x', 'y']);
+
+      // Each expression must be the same as the one with explicit products
+      const expressions = {
+        '3x - y': '3*x - y',
+        'x y': 'x*y',
+        '2x y': '2*x*y',
+        'x(y + 1)': 'x*(y + 1)',
+        '(x + y)(x - y)': '(x + y)*(x - y)',
+        '(x + y)x': '(x + y)*x',
+        'x sin(y)': 'x*sin(y)',
+        '2sin(x)cos(y)': '2*sin(x)*cos(y)',
+        '2e^(-x^2)': '2*e^(-x^2)',
+        '2pi x': '2*pi*x',
+        '1/2x': '(1/2)*x',
+        'x/2y': '(x/2)*y',
+        '2x^2y': '2*x^2*y',
+        '-2x^2': '-(2*x^2)',
+        'x -y': 'x - y',
+      };
+
+      for (final MapEntry(key: implicit, value: explicit)
+          in expressions.entries) {
+        expect(
+          parser.evaluateOn(implicit, [3, 5]),
+          equals(parser.evaluateOn(explicit, [3, 5])),
+          reason: implicit,
+        );
+      }
+    });
+
+    test('Implicit products do not split the names', () {
+      final parser = MultiExpressionParser(variables: ['x', 'x1', 'xy', 'e3']);
+
+      expect(parser.evaluateOn('2x1', [1, 10, 100, 0]), equals(20));
+      expect(parser.evaluateOn('2xy', [1, 10, 100, 0]), equals(200));
+      expect(parser.evaluateOn('x x1 xy', [2, 10, 100, 0]), equals(2000));
+
+      // The scientific notation has the precedence over the 'e3' variable
+      expect(parser.evaluateOn('2e3', [0, 0, 0, 7]), equals(2000));
+      expect(parser.evaluateOn('2 e3', [0, 0, 0, 7]), equals(14));
+      expect(parser.evaluateOn('2*e3', [0, 0, 0, 7]), equals(14));
+    });
+
+    test('Scientific notation', () {
+      final parser = MultiExpressionParser(variables: ['x']);
+
+      expect(parser.evaluateOn('2e3', [0]), equals(2000));
+      expect(parser.evaluateOn('2.5e+3', [0]), equals(2500));
+      expect(parser.evaluateOn('1e-7*x', [3]), equals(1e-7 * 3));
+      expect(parser.evaluateOn('2e - 3', [0]), equals(2 * math.e - 3));
+      expect(parser.isValidExpression('2e3.5'), isFalse);
+    });
+
     test('Invalid expressions', () {
       final parser = MultiExpressionParser(variables: ['x', 'y']);
 
       const invalid = [
         '',
         'x + z',
-        '3x - y',
-        'x y',
+        'x3 - y',
+        'x 3',
+        '(x)3',
+        '2 3',
+        'xy',
+        '2xy',
+        'xsin(y)',
         'sin x',
         '(x + y',
         'x + y)',
@@ -232,6 +293,7 @@ void main() {
         'cos',
         'tan',
         'log',
+        'ln',
         'acos',
         'asin',
         'atan',

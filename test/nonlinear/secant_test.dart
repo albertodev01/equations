@@ -41,7 +41,7 @@ void main() {
 
     test('Malformed equation string', () {
       expect(
-        const Secant(function: 'xsin(x)', a: 0, b: 2).solve,
+        const Secant(function: 'x*sin(x', a: 0, b: 2).solve,
         throwsA(isA<ExpressionParserException>()),
       );
     });

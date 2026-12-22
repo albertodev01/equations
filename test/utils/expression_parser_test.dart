@@ -73,6 +73,120 @@ void main() {
       expect(parser.evaluate('2^-3^2'), equals(math.pow(2, -9)));
     });
 
+    test('Implicit multiplication', () {
+      const parser = ExpressionParser();
+
+      // Each expression must be the same as the one with explicit products
+      const expressions = {
+        '2x': '2*x',
+        '2 x': '2*x',
+        '0.5x': '0.5*x',
+        '-2x': '-2*x',
+        '2e^(-x^2)': '2*e^(-x^2)',
+        '3x^2 + 5x - 1': '3*x^2 + 5*x - 1',
+        '2pi x': '2*pi*x',
+        '2(x + 1)': '2*(x + 1)',
+        '(x + 1)(x - 1)': '(x + 1)*(x - 1)',
+        '(x + 1) (x - 1)': '(x + 1)*(x - 1)',
+        'x(x + 1)': 'x*(x + 1)',
+        '(x + 1)x': '(x + 1)*x',
+        '2sin(x)': '2*sin(x)',
+        'xsin(x)': 'x*sin(x)',
+        'sin(x)cos(x)': 'sin(x)*cos(x)',
+        'sin(2x)': 'sin(2*x)',
+        'sqrt(4)x': 'sqrt(4)*x',
+        'sqrt2x': 'sqrt2*x',
+        'xx': 'x*x',
+        '2x*3x': '2*x*3*x',
+      };
+
+      for (final MapEntry(key: implicit, value: explicit)
+          in expressions.entries) {
+        for (final x in [-1.5, 0.0, 0.75, 3.0]) {
+          expect(
+            parser.evaluateOn(implicit, x),
+            equals(parser.evaluateOn(explicit, x)),
+            reason: '$implicit at x = $x',
+          );
+        }
+      }
+    });
+
+    test('Implicit and explicit products have the same precedence', () {
+      const parser = ExpressionParser();
+
+      expect(parser.evaluateOn('1/2x', 4), equals(2));
+      expect(parser.evaluateOn('1/(2x)', 4), equals(0.125));
+      expect(parser.evaluateOn('6/2(x + 1)', 2), equals(9));
+      expect(parser.evaluateOn('2x^2', 3), equals(18));
+      expect(parser.evaluateOn('-2x^2', 3), equals(-18));
+      expect(parser.evaluateOn('2^3x', 3), equals(24));
+      expect(parser.evaluateOn('2^(3x)', 2), equals(64));
+      expect(parser.evaluateOn('2^-1x', 4), equals(2));
+      expect(parser.evaluateOn('(x)(x)^2', 3), equals(27));
+    });
+
+    test('A sign after an operand is never an implicit product', () {
+      const parser = ExpressionParser();
+
+      expect(parser.evaluateOn('x -1', 3), equals(2));
+      expect(parser.evaluateOn('2 -x', 3), equals(-1));
+      expect(parser.evaluateOn('(x) -(x)', 3), equals(0));
+      expect(parser.evaluateOn('2x -1', 3), equals(5));
+    });
+
+    test('Invalid implicit products', () {
+      const invalid = [
+        'x2',
+        'x 2',
+        '2 3',
+        '(x)2',
+        '(2)(3)4',
+        'pi2',
+        'sin x',
+        'sqrt 2',
+        'exp(x)',
+        '2y',
+        '2x+',
+        '2**x',
+        '2(x',
+        '2x)',
+        '2()',
+      ];
+
+      for (final expression in invalid) {
+        expect(expression.isRealFunction, isFalse, reason: expression);
+      }
+    });
+
+    test('Scientific notation', () {
+      const parser = ExpressionParser();
+
+      expect(parser.evaluate('2e3'), equals(2000));
+      expect(parser.evaluate('2e+3'), equals(2000));
+      expect(parser.evaluate('2e-3'), equals(0.002));
+      expect(parser.evaluate('1.5e3 + 1'), equals(1501));
+      expect(parser.evaluate('-1e2^2'), equals(-10000));
+      expect(parser.evaluateOn('1e-7*x', 3), equals(1e-7 * 3));
+      expect(parser.evaluateOn('1e-7x', 3), equals(1e-7 * 3));
+
+      // Numbers converted to strings by Dart are parsed back
+      for (final value in [1e-7, 1.5e21, 1.2345e-10, 5e-324, 0.1]) {
+        expect(parser.evaluate('$value'), equals(value));
+      }
+
+      // Here 'e' is Euler's number
+      expect(parser.evaluate('2e'), equals(2 * math.e));
+      expect(parser.evaluate('2*e-3'), equals(2 * math.e - 3));
+      expect(parser.evaluate('2e - 3'), equals(2 * math.e - 3));
+      expect(parser.evaluate('2e^3'), equals(2 * math.pow(math.e, 3)));
+      expect(parser.evaluateOn('2e-x', 3), equals(2 * math.e - 3));
+
+      for (final expression in ['2e3.5', '2E3', 'e3', '2e3e4', '.5e3']) {
+        expect(expression.isRealFunction, isFalse, reason: expression);
+      }
+    });
+
     test(
       'Exception thrown when evaluate has x variable in the string.',
       () {
@@ -142,6 +256,38 @@ void main() {
       );
     });
 
+    test('ln is the same as log', () {
+      const parser = ExpressionParser();
+
+      expect(parser.evaluate('ln(1)'), equals(0));
+      expect(parser.evaluate('ln(e)'), equals(1));
+      expect(parser.evaluate('ln(10)'), equals(math.log(10)));
+      expect(parser.evaluate('ln(0)'), equals(double.negativeInfinity));
+      expect(parser.evaluate('ln(-1)'), isNaN);
+
+      const expressions = {
+        'ln(x)': 'log(x)',
+        'ln(x)^2 - 1': 'log(x)^2 - 1',
+        '2ln(x)': '2*log(x)',
+        'xln(x)': 'x*log(x)',
+        'ln(ln(x + 3))': 'log(log(x + 3))',
+      };
+
+      for (final MapEntry(key: ln, value: log) in expressions.entries) {
+        for (final x in [0.5, 1.0, 4.0]) {
+          expect(
+            parser.evaluateOn(ln, x),
+            equals(parser.evaluateOn(log, x)),
+            reason: '$ln at x = $x',
+          );
+        }
+      }
+
+      for (final expression in ['ln', 'ln x', 'ln()', 'Ln(x)']) {
+        expect(expression.isRealFunction, isFalse, reason: expression);
+      }
+    });
+
     test(
       'Smoke test - x variable',
       () {
@@ -169,7 +315,10 @@ void main() {
       expect('cos(pi) - 18 * 6'.isNumericalExpression, isTrue);
       expect('0'.isNumericalExpression, isTrue);
       expect('e^(2 + pi)'.isNumericalExpression, isTrue);
-      expect('2x+6'.isRealFunction, isFalse);
+      expect('2x+6'.isRealFunction, isTrue);
+      expect('2pi'.isNumericalExpression, isTrue);
+      expect('2x'.isNumericalExpression, isFalse);
+      expect('x2+6'.isRealFunction, isFalse);
       expect(''.isRealFunction, isFalse);
       expect('x'.isNumericalExpression, isFalse);
       expect('2+x'.isNumericalExpression, isFalse);
@@ -209,7 +358,7 @@ void main() {
 
       for (var i = 0; i < 3; ++i) {
         expect(
-          () => parser.evaluateOn('2x', 1),
+          () => parser.evaluateOn('x2', 1),
           throwsA(isA<ExpressionParserException>()),
         );
         expect(

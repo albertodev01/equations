@@ -17,8 +17,7 @@ typedef _Evaluator = double Function(double value);
 ///   - `"5 + 3 * (4^2)"`
 ///   - `"sqrt(x - 3) - log(10)"`
 ///
-/// Note that the multiplication requires the star (*) symbol. Here's a list of
-/// all the operators supported by the parser:
+/// Here's a list of all the operators supported by the parser:
 ///
 ///   - + (sum)
 ///   - - (difference and negation)
@@ -30,7 +29,7 @@ typedef _Evaluator = double Function(double value);
 ///   - sin(x) (sine of `x`)
 ///   - cos(x) (cosine of `x`)
 ///   - tan(x) (tangent of `x`)
-///   - log(x) (natural logarithm of `x`)
+///   - log(x) or ln(x) (natural logarithm of `x`)
 ///   - acos(x) (arc cosine of `x`)
 ///   - asin(x) (arc sine of `x`)
 ///   - atan(x) (arc tangent of `x`)
@@ -43,12 +42,27 @@ typedef _Evaluator = double Function(double value);
 ///   1. parentheses and functions (`sqrt(...)`, `sin(...)`, ...)
 ///   2. power (`^`), which is right-associative: `2^3^2` is `2^(3^2)`
 ///   3. negation (`-`)
-///   4. product (`*`) and division (`/`), from left to right
+///   4. product (`*` or implicit) and division (`/`), from left to right
 ///   5. sum (`+`) and difference (`-`), from left to right
 ///
 /// As usual in math, the power binds more tightly than the negation, so
 /// `-x^2` is evaluated as `-(x^2)` and `-2^2` is `-4`. The exponent can be
 /// negative, as in `2^-1`, which is `2^(-1)`.
+///
+/// The product symbol can be omitted before a name, a function or an opening
+/// parenthesis: `2x`, `2sin(x)`, `2(x + 1)` and `(x + 1)(x - 1)` are all valid.
+/// The implicit product is the same as the explicit one, precedence included:
+///
+///   - `1/2x` is `(1/2)*x`, exactly like `1/2*x`
+///   - `2x^2` is `2*(x^2)`
+///   - `e^2x` is `(e^2)*x`: write `e^(2x)` to have the product in the exponent
+///
+/// A number cannot be on the right of an implicit product, so `x2`, `2 3` and
+/// `(x)2` are not valid.
+///
+/// Numbers can use the scientific notation, with a lowercase `e` and no spaces:
+/// `1.5e3` is `1500` and `2e-3` is `0.002`. Write `2*e - 3` if `e` is Euler's
+/// number.
 ///
 /// An exception of type [ExpressionParserException] is thrown if the expression
 /// is malformed. This parser is also able to recognize some constants:
@@ -120,6 +134,7 @@ final class ExpressionParser {
       'cos': math.cos,
       'tan': math.tan,
       'log': math.log,
+      'ln': math.log,
       'acos': math.acos,
       'asin': math.asin,
       'atan': math.atan,
@@ -153,6 +168,9 @@ final class ExpressionParser {
     final number = digit()
         .plus()
         .seq(char('.').seq(digit().plus()).optional())
+        .seq(
+          char('e').seq(anyOf('+-').optional()).seq(digit().plus()).optional(),
+        )
         .flatten()
         .trim()
         .map<_Evaluator>((value) {
@@ -210,6 +228,12 @@ final class ExpressionParser {
         char('/').trim(),
         (a, _, b) =>
             (value) => a(value) / b(value),
+      )
+      // The implicit product, like '2x' or (x-1)(x+1)
+      ..left(
+        [letter(), char('(')].toChoiceParser().and(),
+        (a, _, b) =>
+            (value) => a(value) * b(value),
       );
     builder.group()
       ..left(
@@ -242,9 +266,8 @@ final class ExpressionParser {
   double evaluate(String expression) {
     const message =
         'The given expression cannot be parsed! Make sure that all operators '
-        'are supported. Make also sure that the product of two values '
-        "explicitly has the '*' symbol.\n\nThere cannot be the 'x' variable in "
-        'the expression because this method only evaluates numbers.';
+        "are supported.\n\nThere cannot be the 'x' variable in the expression "
+        'because this method only evaluates numbers.';
 
     if (expression.contains('x')) {
       throw const ExpressionParserException(message);
@@ -263,8 +286,7 @@ final class ExpressionParser {
   double evaluateOn(String expression, double evaluationPoint) {
     const message =
         'The given expression cannot be parsed! Make sure that all operators '
-        'are supported. Make also sure that the product of two values '
-        "explicitly has the '*' symbol.";
+        "are supported and that the only variable is 'x'.";
 
     return _evaluatorOf(expression, message)(evaluationPoint);
   }
@@ -280,11 +302,12 @@ extension ExpressionParserX on String {
   ///   - `"x^2 + sin(x / 2)"`
   ///   - `"10 + 8"`
   ///
-  /// The only possible variable is `"x"`. The product **always** needs the `*`
-  /// operator.
+  /// The only possible variable is `"x"`. The `*` symbol can be omitted, but
+  /// not before a number:
   ///
-  ///   - `"3x - 5"` // Bad
+  ///   - `"3x - 5"` // Good
   ///   - `"3*x - 5"` // Good
+  ///   - `"x3 - 5"` // Bad
   ///
   /// A valid expression is cached, so evaluating it later with
   /// [ExpressionParser] doesn't parse it again.
