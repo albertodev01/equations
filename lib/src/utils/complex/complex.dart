@@ -1,6 +1,8 @@
 import 'dart:math' as math;
 
 import 'package:equations/equations.dart';
+import 'package:equations/src/utils/complex/complex_parser.dart';
+import 'package:petitparser/petitparser.dart';
 
 /// {@template complex}
 /// A Dart representation of a complex number in the form `a + bi` where `a` is
@@ -84,6 +86,41 @@ final class Complex implements Comparable<Complex> {
     return Complex(r * math.cos(angle), r * math.sin(angle));
   }
 
+  /// Creates a complex number from a string in the `a + bi` form.
+  ///
+  /// {@template complex_string_format}
+  /// Either part can be omitted, and so can the coefficient of `i` when it's 1.
+  /// The parts can be integers, decimals, numbers in scientific notation (with
+  /// a lowercase `e`) or fractions, and the whole number can be wrapped in
+  /// parentheses. These are all valid:
+  ///
+  ///   - `"2+3i"`, `"-2.5 - i"`, `"(2 - 3i)"`
+  ///   - `"7"`, `"i"`, `"-3i"`
+  ///   - `"1e+21 - 2i"`
+  ///   - `"1/2 + 16/5i"`, where the imaginary part is `16/5`
+  ///
+  /// The real part must come first, so `"3i + 2"` is not valid. Whitespace is
+  /// ignored around the signs, the parentheses and the whole string, but it's
+  /// not allowed inside a number or before the `i`. Expressions (`"2*i"`),
+  /// `NaN` and `Infinity` are not valid.
+  ///
+  /// The sign of zero is kept, so the imaginary part of `"-1 - 0i"` is `-0.0`.
+  /// {@endtemplate}
+  ///
+  /// Throws a [ComplexException] if [value] is malformed. Use [tryParse] to get
+  /// `null` instead of an exception.
+  factory fromString(String value) {
+    final complex = tryParse(value);
+
+    if (complex == null) {
+      throw ComplexException(
+        "The string '$value' is not a valid complex number in the 'a + bi' "
+        'form.',
+      );
+    }
+    return complex;
+  }
+
   /// The real part of the complex number.
   final double real;
 
@@ -122,6 +159,19 @@ final class Complex implements Comparable<Complex> {
     20,
     6,
   ];
+
+  /// Parses a string in the `a + bi` form, or returns `null` if [value] is
+  /// malformed.
+  ///
+  /// {@macro complex_string_format}
+  ///
+  /// Use [Complex.fromString] to get an exception instead of `null`.
+  static Complex? tryParse(String value) {
+    return switch (complexParser.parse(value)) {
+      Success(value: final complex) => complex,
+      Failure() => null,
+    };
+  }
 
   @override
   bool operator ==(Object other) {

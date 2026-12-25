@@ -230,6 +230,203 @@ void main() {
     });
   });
 
+  group('Parsing', () {
+    const valid = <String, Complex>{
+      '2+3i': Complex(2, 3),
+      '2 + 3i': Complex(2, 3),
+      '2-3i': Complex(2, -3),
+      '-2.5 - i': Complex(-2.5, -1),
+      '+2 + i': Complex(2, 1),
+      '- 2 - 3i': Complex(-2, -3),
+      '  2  -  3i  ': Complex(2, -3),
+      'i': Complex.i(),
+      '+i': Complex.i(),
+      '-i': Complex(0, -1),
+      '3i': Complex(0, 3),
+      '-3i': Complex(0, -3),
+      '0.5i': Complex(0, 0.5),
+      '7': Complex(7, 0),
+      '-7': Complex(-7, 0),
+      '0': Complex.zero(),
+      '(2 - 3i)': Complex(2, -3),
+      ' ( 2 - 3i ) ': Complex(2, -3),
+      '(i)': Complex.i(),
+      '1e+21 - 2i': Complex(1e21, -2),
+      '1.5e3 + 2e-3i': Complex(1500, 0.002),
+      '1/2 + 16/5i': Complex(0.5, 3.2),
+      '-1/2 - 16/5i': Complex(-0.5, -3.2),
+      '1/4i': Complex(0, 0.25),
+      '0.5 - 1/4i': Complex(0.5, -0.25),
+      '0/5': Complex.zero(),
+      '007 + 010i': Complex(7, 10),
+      '(7)': Complex(7, 0),
+      '(-3i)': Complex(0, -3),
+    };
+
+    const malformed = <String>[
+      '',
+      ' ',
+      '+',
+      '2+',
+      '2 + 3',
+      '3i + 2',
+      '2 + -3i',
+      '--2',
+      '2*i',
+      '2 i',
+      '2 3i',
+      '2 + 3 i',
+      '2 ++ 3i',
+      'i2',
+      'ii',
+      '1+2i+3',
+      '1+2i+3i',
+      '1/0',
+      '1 + 2/0i',
+      '0/0',
+      '1/',
+      '/2',
+      '1/-2',
+      '1/2/3',
+      '1.5/2',
+      '1 / 2',
+      '.5',
+      '5.',
+      '1e',
+      '1e+',
+      '1e2.5',
+      '1E3',
+      '1.2.3',
+      '1,5',
+      '(2 + 3i',
+      '2 + 3i)',
+      '((2 + 3i))',
+      '-(2 + 3i)',
+      '2 + (3i)',
+      '()',
+      'x',
+      '2 + 3j',
+      '2 + 3I',
+      'ei',
+      'NaN',
+      'Infinity',
+      'NaN + Infinityi',
+    ];
+
+    for (final MapEntry(key: string, value: complex) in valid.entries) {
+      test("'$string' is valid", () {
+        expect(Complex.fromString(string), equals(complex));
+        expect(Complex.tryParse(string), equals(complex));
+      });
+    }
+
+    for (final string in malformed) {
+      test("'$string' is malformed", () {
+        expect(
+          () => Complex.fromString(string),
+          throwsA(isA<ComplexException>()),
+        );
+        expect(Complex.tryParse(string), isNull);
+      });
+    }
+
+    test('The sign of zero is kept', () {
+      final below = Complex.fromString('-1 - 0i');
+      expect(below.imaginary.isNegative, isTrue);
+      expect(below.phase(), equals(-math.pi));
+
+      final above = Complex.fromString('-1 + 0i');
+      expect(above.imaginary.isNegative, isFalse);
+      expect(above.phase(), equals(math.pi));
+
+      expect(Complex.fromString('-1').imaginary.isNegative, isFalse);
+      expect(Complex.fromString('-0').real.isNegative, isTrue);
+      expect(Complex.fromString('-i').real.isNegative, isFalse);
+      expect(Complex.fromString('-0i').imaginary.isNegative, isTrue);
+      expect(Complex.fromString('(-1 - 0i)').imaginary.isNegative, isTrue);
+    });
+
+    test('Tabs and new lines are ignored like spaces', () {
+      expect(
+        Complex.fromString('\t2\n+\t3i\n'),
+        equals(const Complex(2, 3)),
+      );
+      expect(Complex.tryParse('2\t3i'), isNull);
+    });
+
+    test('Numbers out of the double range overflow or underflow', () {
+      expect(
+        Complex.fromString('1e999 - 1e999i'),
+        equals(const Complex(double.infinity, double.negativeInfinity)),
+      );
+      expect(Complex.fromString('1e-999'), equals(const Complex.zero()));
+    });
+
+    test('Fractions whose parts are both too large are malformed', () {
+      final huge = '1${'0' * 400}';
+
+      for (final string in [
+        '$huge/$huge',
+        '-$huge/$huge',
+        '1 + $huge/${huge}i',
+      ]) {
+        expect(Complex.tryParse(string), isNull);
+        expect(
+          () => Complex.fromString(string),
+          throwsA(isA<ComplexException>()),
+        );
+      }
+
+      expect(Complex.fromString('1/$huge'), equals(const Complex.zero()));
+    });
+
+    test('The exception message contains the malformed string', () {
+      expect(
+        () => Complex.fromString('3i + 2'),
+        throwsA(
+          isA<ComplexException>().having(
+            (e) => e.message,
+            'message',
+            contains("'3i + 2'"),
+          ),
+        ),
+      );
+    });
+
+    test('The strings printed by Complex can be parsed', () {
+      const parts = <double>[0, 1, -1, 0.5, -3.25, 1e20, -1e21, 1e-7, 5e-324];
+
+      for (final real in parts) {
+        for (final imaginary in parts) {
+          final complex = Complex(real, imaginary);
+
+          expect(Complex.fromString('$complex'), equals(complex));
+          expect(
+            Complex.fromString(complex.toStringWithParenthesis()),
+            equals(complex),
+          );
+        }
+      }
+
+      const values = <double>[0, 1, -1, 0.5, -3.25];
+
+      for (final real in values) {
+        for (final imaginary in values) {
+          final complex = Complex(real, imaginary);
+
+          expect(
+            Complex.fromString(complex.toStringAsFixed(2)),
+            equals(complex),
+          );
+          expect(
+            Complex.fromString(complex.toStringAsFraction()),
+            equals(complex),
+          );
+        }
+      }
+    });
+  });
+
   group('Object comparison', () {
     test('Object comparison', () {
       expect(const Complex(3, 12) == const Complex(3, 12), isTrue);

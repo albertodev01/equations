@@ -26,6 +26,16 @@ The package also provides utilities for:
 - evaluating integrals, with `NumericalIntegration` types;
 - interpolating data, with `Interpolation` types.
 
+For example, `Complex` values can be created from numbers or parsed from strings in the `a + bi` form:
+
+```dart
+const a = Complex(2, 3);
+final b = Complex.fromString('1/2 - 4i');
+
+print(a + b); // 2.5 - 1i
+print(Complex.tryParse('2 +')); // null
+```
+
 The latest API documentation, generated with `dart doc`, is hosted on [GitHub Pages](https://albertodev01.github.io/equations/). For more details on solving equations, and for examples of how to use this package, see the following Wiki articles:
 
 - [Algebraic equations](https://github.com/albertodev01/equations/wiki/Algebraic-equations), for solving polynomial equations;
