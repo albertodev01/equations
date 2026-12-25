@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <meta name="viewport" content="width=device-width, height=device-height, initial-scale=1, user-scalable=no">
+  <meta name="description" content="API docs for the evaluateAt method from the OdeSolution class, for the Dart programming language.">
+  <title>evaluateAt method - OdeSolution class - equations library - Dart API</title>
+
+
+  
+  <link rel="preconnect" href="https://fonts.gstatic.com">
+  <link href="https://fonts.googleapis.com/css2?family=Roboto+Mono:ital,wght@0,300;0,400;0,500;0,700;1,400&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0" rel="stylesheet">
+  
+  <link rel="stylesheet" href="../../static-assets/github.css?v1">
+  <link rel="stylesheet" href="../../static-assets/styles.css?v1">
+  <link rel="icon" href="../../static-assets/favicon.png?v1">
+  
+</head>
+
+<body data-base-href="../../" data-using-base-href="false" class="light-theme">
+<div id="overlay-under-drawer"></div>
+<header id="title">
+  <span id="sidenav-left-toggle" class="material-symbols-outlined" role="button" tabindex="0">menu</span>
+  <ol class="breadcrumbs gt-separated dark hidden-xs">
+    <li><a href="../../index.html">equations</a></li>
+    <li><a href="../../equations/">equations.dart</a></li>
+    <li><a href="../../equations/OdeSolution-class.html">OdeSolution</a></li>
+    <li class="self-crumb">evaluateAt method</li>
+  </ol>
+  <div class="self-name">evaluateAt</div>
+  <form class="search navbar-right" role="search">
+    <input type="text" id="search-box" autocomplete="off" disabled class="form-control typeahead" placeholder="Loading search...">
+  </form>
+  <button class="toggle" id="theme-button" title="Toggle between light and dark mode" aria-label="Light and dark mode toggle">
+    <span id="dark-theme-button" class="material-symbols-outlined" aria-hidden="true">
+      dark_mode
+    </span>
+    <span id="light-theme-button" class="material-symbols-outlined" aria-hidden="true">
+      light_mode
+    </span>
+  </button>
+</header>
+<main>
+<div
+    id="dartdoc-main-content"
+    class="main-content"
+    data-above-sidebar="equations&#47;OdeSolution-class-sidebar.html"
+    data-below-sidebar="">
+    <div>
+<h1><span class="kind-method">evaluateAt</span> method 
+</h1></div>
+
+    <section class="multi-line-signature">
+      
+<span class="returntype"><a href="https://api.flutter.dev/flutter/dart-core/List-class.html">List</a><span class="signature">&lt;<wbr><span class="type-parameter"><a href="https://api.flutter.dev/flutter/dart-core/double-class.html">double</a></span>&gt;</span></span>
+<span class="name ">evaluateAt</span>(<wbr><ol class="parameter-list single-line"> <li><span class="parameter" id="evaluateAt-param-time"><span class="type-annotation"><a href="https://api.flutter.dev/flutter/dart-core/double-class.html">double</a></span> <span class="parameter-name">time</span></span></li>
+</ol>)
+
+      
+
+    </section>
+    
+<section class="desc markdown">
+  <p>Returns the value of each variable when the independent variable is
+equal to <code>time</code>, which must be between the first and the last value of
+<a href="../../equations/OdeSolution/times.html">times</a> (included).</p>
+<p>When <code>time</code> is one of the <a href="../../equations/OdeSolution/times.html">times</a>, the corresponding <a href="../../equations/OdeSolution/values.html">values</a> are
+returned. Otherwise, the solution is interpolated between the two
+closest times <code>t_0</code> and <code>t_1</code> with the cubic Hermite polynomial that
+matches the values and the derivatives at both ends. With
+<code>h = t_1 - t_0</code> and <code>s = (time - t_0) / h</code>, it is</p>
+<pre class="language-none"><code class="language-none">y(time) = (2s^3 - 3s^2 + 1) * y_0 + (s^3 - 2s^2 + s) * h * y'_0 +
+          (3s^2 - 2s^3) * y_1 + (s^3 - s^2) * h * y'_1
+</code></pre>
+<p>The interpolation error is proportional to <code>h^4</code>, which is the same
+order as the error of the methods of order 4 (such as <a href="../../equations/RungeKutta4-class.html">RungeKutta4</a>) and
+a higher order than the error of the other methods.</p>
+<p>The only exception is <a href="../../equations/DormandPrince-class.html">DormandPrince</a>, whose order is 5 and whose steps
+are usually long: its solution is interpolated with the continuous
+extension of order 4 of the method, a polynomial of degree 4 computed
+from the slopes of each step, which is much more accurate than cubic
+Hermite interpolation on long steps.</p>
+<p>Throws an <a href="../../equations/OdeException-class.html">OdeException</a> if <code>time</code> is NaN or outside of the interval
+covered by <a href="../../equations/OdeSolution/times.html">times</a>.</p>
+</section>
+
+
+    
+<section class="summary source-code" id="source">
+  <h2><span>Implementation</span></h2>
+  <pre class="language-dart"><code class="language-dart">List&lt;double&gt; evaluateAt(double time) {
+  final first = times.first;
+  final last = times.last;
+
+  if (!(time &gt;= math.min(first, last) &amp;&amp; time &lt;= math.max(first, last))) {
+    throw OdeException(
+      &#39;The time $time is outside the interval of the solution, from $first &#39;
+      &#39;to $last.&#39;,
+    );
+  }
+
+  final isIncreasing = last &gt; first;
+  var low = 0;
+  var high = times.length - 1;
+  while (high - low &gt; 1) {
+    final middle = (low + high) ~&#47; 2;
+    final isBefore = isIncreasing
+        ? times[middle] &lt;= time
+        : times[middle] &gt;= time;
+
+    if (isBefore) {
+      low = middle;
+    } else {
+      high = middle;
+    }
+  }
+
+  if (time == times[low]) {
+    return List.of(values[low]);
+  }
+
+  if (time == times[high]) {
+    return List.of(values[high]);
+  }
+
+  final h = times[high] - times[low];
+  final s = (time - times[low]) &#47; h;
+
+  final denseOutput = _denseOutput;
+  if (denseOutput != null) {
+    final coefficients = denseOutput[low];
+
+    return List&lt;double&gt;.generate(values[low].length, (k) {
+      &#47;&#47; Horner&#39;s method on s * (q_1 + s * (q_2 + ... + s * q_m))
+      var sum = 0.0;
+      for (var j = coefficients.length - 1; j &gt;= 0; --j) {
+        sum = sum * s + coefficients[j][k];
+      }
+
+      return values[low][k] + s * sum;
+    });
+  }
+  final s2 = s * s;
+  final s3 = s2 * s;
+
+  final startValue = 2 * s3 - 3 * s2 + 1;
+  final startSlope = (s3 - 2 * s2 + s) * h;
+  final endValue = 3 * s2 - 2 * s3;
+  final endSlope = (s3 - s2) * h;
+
+  return List&lt;double&gt;.generate(
+    values[low].length,
+    (k) =&gt;
+        startValue * values[low][k] +
+        startSlope * derivatives[low][k] +
+        endValue * values[high][k] +
+        endSlope * derivatives[high][k],
+  );
+}</code></pre>
+</section>
+
+
+  </div> <!-- /.main-content -->
+  <div id="dartdoc-sidebar-left" class="sidebar sidebar-offcanvas-left">
+    <!-- The search input and breadcrumbs below are only responsively visible at low resolutions. -->
+<header id="header-search-sidebar" class="hidden-l">
+  <form class="search-sidebar" role="search">
+    <input type="text" id="search-sidebar" autocomplete="off" disabled class="form-control typeahead" placeholder="Loading search...">
+  </form>
+</header>
+<ol class="breadcrumbs gt-separated dark hidden-l" id="sidebar-nav">
+    <li><a href="../../index.html">equations</a></li>
+    <li><a href="../../equations/">equations</a></li>
+    <li><a href="../../equations/OdeSolution-class.html">OdeSolution</a></li>
+    <li class="self-crumb">evaluateAt method</li>
+</ol>
+
+    <h5>OdeSolution class</h5>
+    <div id="dartdoc-sidebar-left-content"></div>
+  </div><!--/.sidebar-offcanvas-->
+  <div id="dartdoc-sidebar-right" class="sidebar sidebar-offcanvas-right">
+</div><!--/.sidebar-offcanvas-->
+</main>
+<footer>
+  <span class="no-break">
+    equations
+      7.4.0
+  </span>
+  
+</footer>
+
+
+<script src="../../static-assets/highlight.pack.js?v1"></script>
+<script src="../../static-assets/docs.dart.js"></script>
+
+</body>
+</html>
+

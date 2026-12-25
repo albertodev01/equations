@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <meta name="viewport" content="width=device-width, height=device-height, initial-scale=1, user-scalable=no">
+  <meta name="description" content="API docs for the solve method from the ShootingMethod class, for the Dart programming language.">
+  <title>solve method - ShootingMethod class - equations library - Dart API</title>
+
+
+  
+  <link rel="preconnect" href="https://fonts.gstatic.com">
+  <link href="https://fonts.googleapis.com/css2?family=Roboto+Mono:ital,wght@0,300;0,400;0,500;0,700;1,400&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0" rel="stylesheet">
+  
+  <link rel="stylesheet" href="../../static-assets/github.css?v1">
+  <link rel="stylesheet" href="../../static-assets/styles.css?v1">
+  <link rel="icon" href="../../static-assets/favicon.png?v1">
+  
+</head>
+
+<body data-base-href="../../" data-using-base-href="false" class="light-theme">
+<div id="overlay-under-drawer"></div>
+<header id="title">
+  <span id="sidenav-left-toggle" class="material-symbols-outlined" role="button" tabindex="0">menu</span>
+  <ol class="breadcrumbs gt-separated dark hidden-xs">
+    <li><a href="../../index.html">equations</a></li>
+    <li><a href="../../equations/">equations.dart</a></li>
+    <li><a href="../../equations/ShootingMethod-class.html">ShootingMethod</a></li>
+    <li class="self-crumb">solve method</li>
+  </ol>
+  <div class="self-name">solve</div>
+  <form class="search navbar-right" role="search">
+    <input type="text" id="search-box" autocomplete="off" disabled class="form-control typeahead" placeholder="Loading search...">
+  </form>
+  <button class="toggle" id="theme-button" title="Toggle between light and dark mode" aria-label="Light and dark mode toggle">
+    <span id="dark-theme-button" class="material-symbols-outlined" aria-hidden="true">
+      dark_mode
+    </span>
+    <span id="light-theme-button" class="material-symbols-outlined" aria-hidden="true">
+      light_mode
+    </span>
+  </button>
+</header>
+<main>
+<div
+    id="dartdoc-main-content"
+    class="main-content"
+    data-above-sidebar="equations&#47;ShootingMethod-class-sidebar.html"
+    data-below-sidebar="">
+    <div>
+<h1><span class="kind-method">solve</span> method 
+</h1></div>
+
+    <section class="multi-line-signature">
+      
+  <div>
+    <ol class="annotation-list">
+        <li>@<a href="https://api.flutter.dev/flutter/dart-core/override-constant.html">override</a></li>
+    </ol>
+  </div>
+<span class="returntype"><a href="../../equations/OdeSolution-class.html">OdeSolution</a></span>
+<span class="name ">solve</span>(<wbr>)
+
+      <div class="features"><span class="feature">override</span></div>
+
+    </section>
+    
+<section class="desc markdown">
+  <p>Implements the shooting method to solve a boundary value problem
+<code>y' = f(t, y)</code>. The values at <a href="../../equations/BvpSolver/start.html">start</a> that are not given by
+<a href="../../equations/BvpSolver/startValues.html">startValues</a> are unknown: the method guesses them, solves the initial
+value problem from <a href="../../equations/BvpSolver/start.html">start</a> to <a href="../../equations/BvpSolver/end.html">end</a>, and compares the values at <a href="../../equations/BvpSolver/end.html">end</a> with
+<a href="../../equations/BvpSolver/endValues.html">endValues</a>. The differences</p>
+<pre class="language-none"><code class="language-none">r_i(s) = y_i(end; s) - endValues[i]
+</code></pre>
+<p>for each variable <code>y_i</code> with a known end value, are a system of nonlinear
+equations in the unknown start values <code>s</code>, which is solved with Newton's
+method:</p>
+<ul>
+<li>the Jacobian matrix of <code>r</code> is approximated with forward differences:
+each column solves another initial value problem, where a single
+unknown start value is changed by <code>sqrt(relativeTolerance) * max(|s_j|, 1)</code>;</li>
+<li>when the Newton step doesn't reduce the largest residual, it's halved up
+to 10 times, which makes the method more robust when the initial guess
+is far from the solution;</li>
+<li>the iterations stop when every residual satisfies
+<code>|r_i| &lt;= tolerance * (1 + |endValues[i]|)</code>. The method never returns
+a solution whose residuals are larger than that.</li>
+</ul>
+<p>For a linear problem (whose equations are linear in the variables), the
+residuals are linear in <code>s</code> and the method converges in one iteration.</p>
+<p>The initial value problems are solved by <a href="../../equations/DormandPrince-class.html">DormandPrince</a> with the given
+tolerances, or by <a href="../../equations/Rosenbrock23-class.html">Rosenbrock23</a> when <a href="../../equations/ShootingMethod/stiff.html">stiff</a> is <code>true</code>. The accuracy of
+the solution depends on these tolerances, which should be smaller than
+<a href="../../equations/ShootingMethod/tolerance.html">tolerance</a>.</p>
+<h2 id="limitations">Limitations</h2>
+<p>The shooting method works well on short intervals. When the equations have
+solutions that grow very quickly (such as <code>exp(50 * t)</code>), a small change
+of the start values causes a huge change of the end values: the residuals
+can't be computed accurately, and <a href="../../equations/ShootingMethod/solve.html">solve</a> throws an <a href="../../equations/OdeException-class.html">OdeException</a> because
+it can't reduce them below <a href="../../equations/ShootingMethod/tolerance.html">tolerance</a> (or the initial value problem may
+overflow).</p>
+<p>A nonlinear problem may have more than one solution: the method finds the
+one closest to <a href="../../equations/ShootingMethod/initialGuess.html">initialGuess</a>, if it converges.</p>
+<p>The <a href="../../equations/OdeSolution/evaluations.html">OdeSolution.evaluations</a> of the returned solution counts the
+evaluations of all the initial value problems solved by the method, not
+only the last one.</p>
+<p>Throws an <a href="../../equations/OdeException-class.html">OdeException</a> if:</p>
+<ul>
+<li>the initial value problem can't be solved with the initial guess
+(for example, because its solution has a singularity), or while
+approximating the Jacobian matrix, or</li>
+<li>the Jacobian matrix of the residuals is singular, which happens when
+the boundary value problem has no solution or infinitely many
+solutions near the current guess, or</li>
+<li>Newton's method doesn't converge within <a href="../../equations/ShootingMethod/maxIterations.html">maxIterations</a> iterations,
+or the Newton step (halved up to 10 times) can't reduce the
+residuals, which happens when the problem is ill-conditioned or when
+<a href="../../equations/ShootingMethod/tolerance.html">tolerance</a> can't be reached with the accuracy of the initial value
+problems.</li>
+</ul>
+</section>
+
+
+    
+<section class="summary source-code" id="source">
+  <h2><span>Implementation</span></h2>
+  <pre class="language-dart"><code class="language-dart">@override
+OdeSolution solve() {
+  final unknowns = Iterable&lt;int&gt;.generate(
+    variables.length,
+  ).where((i) =&gt; startValues[i] == null).toList();
+  final conditions = Iterable&lt;int&gt;.generate(
+    variables.length,
+  ).where((i) =&gt; endValues[i] != null).toList();
+  final scales = conditions.map((i) =&gt; 1 + endValues[i]!.abs()).toList();
+
+  var evaluations = 0;
+
+  &#47;&#47; Solves the initial value problem with the unknown start values equal to
+  &#47;&#47; the given guess, and returns its solution and the residuals.
+  ({OdeSolution solution, List&lt;double&gt; residuals}) shoot(
+    List&lt;double&gt; guess,
+  ) {
+    var next = 0;
+    final initialValues = startValues
+        .map((value) =&gt; value ?? guess[next++])
+        .toList();
+    final solution = _initialValueProblem(initialValues).solve();
+    evaluations += solution.evaluations;
+    final last = solution.values.last;
+
+    return (
+      solution: solution,
+      residuals: conditions.map((i) =&gt; last[i] - endValues[i]!).toList(),
+    );
+  }
+
+  &#47;&#47; The largest residual, relative to the scale of its condition.
+  double norm(List&lt;double&gt; residuals) =&gt;
+      Iterable&lt;int&gt;.generate(
+        residuals.length,
+      ).fold(
+        0,
+        (largest, i) =&gt; math.max(largest, residuals[i].abs() &#47; scales[i]),
+      );
+
+  var guess = List&lt;double&gt;.of(
+    initialGuess ?? unknowns.map((i) =&gt; endValues[i] ?? 0),
+  );
+
+  ({OdeSolution solution, List&lt;double&gt; residuals}) current;
+  try {
+    current = shoot(guess);
+  } on OdeException catch (exception) {
+    throw OdeException(
+      &quot;The initial value problem couldn&#39;t be solved with the initial guess &quot;
+      &#39;$guess: ${exception.message}&#39;,
+    );
+  }
+
+  for (var iteration = 0; iteration &lt; maxIterations; ++iteration) {
+    final residualNorm = norm(current.residuals);
+
+    if (residualNorm &lt;= tolerance) {
+      return withEvaluations(current.solution, evaluations);
+    }
+
+    final step = _newtonStep(
+      guess: guess,
+      residuals: current.residuals,
+      endValues: conditions.map((i) =&gt; current.solution.values.last[i]),
+      shoot: (guess) =&gt; shoot(guess).residuals,
+    );
+
+    &#47;&#47; Halves the step until it reduces the residuals.
+    var factor = 1.0;
+    ({OdeSolution solution, List&lt;double&gt; residuals})? next;
+    for (var i = 0; i &lt;= _maxHalvings &amp;&amp; next == null; ++i, factor &#47;= 2) {
+      final candidate = List&lt;double&gt;.generate(
+        guess.length,
+        (j) =&gt; guess[j] + factor * step[j],
+      );
+
+      try {
+        final result = shoot(candidate);
+        if (norm(result.residuals) &lt; residualNorm) {
+          next = result;
+          guess = candidate;
+        }
+      } on OdeException {
+        &#47;&#47; The initial value problem can&#39;t be solved with this guess, so the
+        &#47;&#47; step is too long.
+      }
+    }
+
+    if (next == null) {
+      throw OdeException(
+        &quot;Newton&#39;s method couldn&#39;t reduce the residuals of the boundary &quot;
+        &#39;conditions (${current.residuals}) with the start values $guess. &#39;
+        &#39;The problem may be ill-conditioned (for example, when its &#39;
+        &#39;solutions grow very quickly), or the tolerance may be smaller than &#39;
+        &#39;the accuracy of the initial value problems. Try with a different &#39;
+        &#39;initial guess, a larger tolerance, or smaller tolerances of the &#39;
+        &#39;initial value problems.&#39;,
+      );
+    }
+
+    current = next;
+  }
+
+  if (norm(current.residuals) &lt;= tolerance) {
+    return withEvaluations(current.solution, evaluations);
+  }
+
+  throw OdeException(
+    &quot;Newton&#39;s method didn&#39;t converge in $maxIterations iterations: the &quot;
+    &#39;residuals of the boundary conditions are ${current.residuals} with the &#39;
+    &#39;start values $guess. Try with a different initial guess, or with more &#39;
+    &#39;iterations.&#39;,
+  );
+}</code></pre>
+</section>
+
+
+  </div> <!-- /.main-content -->
+  <div id="dartdoc-sidebar-left" class="sidebar sidebar-offcanvas-left">
+    <!-- The search input and breadcrumbs below are only responsively visible at low resolutions. -->
+<header id="header-search-sidebar" class="hidden-l">
+  <form class="search-sidebar" role="search">
+    <input type="text" id="search-sidebar" autocomplete="off" disabled class="form-control typeahead" placeholder="Loading search...">
+  </form>
+</header>
+<ol class="breadcrumbs gt-separated dark hidden-l" id="sidebar-nav">
+    <li><a href="../../index.html">equations</a></li>
+    <li><a href="../../equations/">equations</a></li>
+    <li><a href="../../equations/ShootingMethod-class.html">ShootingMethod</a></li>
+    <li class="self-crumb">solve method</li>
+</ol>
+
+    <h5>ShootingMethod class</h5>
+    <div id="dartdoc-sidebar-left-content"></div>
+  </div><!--/.sidebar-offcanvas-->
+  <div id="dartdoc-sidebar-right" class="sidebar sidebar-offcanvas-right">
+</div><!--/.sidebar-offcanvas-->
+</main>
+<footer>
+  <span class="no-break">
+    equations
+      7.4.0
+  </span>
+  
+</footer>
+
+
+<script src="../../static-assets/highlight.pack.js?v1"></script>
+<script src="../../static-assets/docs.dart.js"></script>
+
+</body>
+</html>
+
