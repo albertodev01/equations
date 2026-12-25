@@ -1,3 +1,7 @@
+## 7.4.0
+
+ - Added `Complex.fromString` and `Complex.tryParse`, which parse a complex number in the `a + bi` form, such as `2 + 3i`, `-i` or `1/2 - 16/5i`. When the string is malformed, `fromString` throws a `ComplexException` and `tryParse` returns `null`
+
 ## 7.3.0
 
  - `ExpressionParser` and `MultiExpressionParser` support the implicit multiplication before a name, a function or a parenthesis, such as `2x`, `2e^(-x^2)` or `(x + 1)(x - 1)`. It has the same precedence as `*` and `/`, so `1/2x` is `(1/2)*x`. Expressions that were already valid are evaluated as before, but some strings that used to be rejected are now valid (for example, `'2x'.isRealFunction` is `true`)
