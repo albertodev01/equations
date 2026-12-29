@@ -72,6 +72,23 @@ final class Brent extends NonLinear {
 
   @override
   ({List<double> guesses, double convergence, double efficiency}) solve() {
+    final search = _findRoot();
+    return NonLinearUtils.resultOf(this, search.guesses);
+  }
+
+  @override
+  ({
+    List<double> guesses,
+    double convergence,
+    double efficiency,
+    bool converged,
+    double residual,
+  })
+  solveWithStatus() => NonLinearUtils.statusOf(this, _findRoot());
+
+  /// Runs the algorithm. The function is shared by [solve] and
+  /// [solveWithStatus].
+  RootSearch _findRoot() {
     final evalA = evaluateOn(a);
     final evalB = evaluateOn(b);
 
@@ -79,10 +96,10 @@ final class Brent extends NonLinear {
 
     // One of the endpoints is already a root
     if (evalA == 0) {
-      return NonLinearUtils.resultOf(this, [a]);
+      return (guesses: [a], converged: true);
     }
     if (evalB == 0) {
-      return NonLinearUtils.resultOf(this, [b]);
+      return (guesses: [b], converged: true);
     }
 
     // The root is always between 'valueB' and 'valueC', and 'valueB' is the
@@ -188,6 +205,14 @@ final class Brent extends NonLinear {
       guesses.add(valueB);
     }
 
-    return NonLinearUtils.resultOf(this, guesses);
+    // The root is between 'valueB' and 'end'. This is computed again because
+    // the loop doesn't check the interval after the last step.
+    final end = fb.sign == fc.sign ? valueA : valueC;
+    final tol = 2 * _epsilon * valueB.abs() + tolerance / 2;
+
+    return (
+      guesses: guesses,
+      converged: fb == 0 || (end - valueB).abs() / 2 <= tol,
+    );
   }
 }

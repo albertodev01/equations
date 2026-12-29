@@ -74,6 +74,23 @@ final class Secant extends NonLinear {
 
   @override
   ({List<double> guesses, double convergence, double efficiency}) solve() {
+    final search = _findRoot();
+    return NonLinearUtils.resultOf(this, search.guesses);
+  }
+
+  @override
+  ({
+    List<double> guesses,
+    double convergence,
+    double efficiency,
+    bool converged,
+    double residual,
+  })
+  solveWithStatus() => NonLinearUtils.statusOf(this, _findRoot());
+
+  /// Runs the algorithm. The function is shared by [solve] and
+  /// [solveWithStatus].
+  RootSearch _findRoot() {
     // Check if initial guesses are identical
     if (a == b) {
       throw NonlinearException(
@@ -93,13 +110,14 @@ final class Secant extends NonLinear {
 
     // Check if we've already found the root at one of the initial guesses
     if (fPrev == 0) {
-      return NonLinearUtils.resultOf(this, [xPrev]);
+      return (guesses: [xPrev], converged: true);
     }
     if (fCurr == 0) {
-      return NonLinearUtils.resultOf(this, [xCurr]);
+      return (guesses: [xCurr], converged: true);
     }
 
     final guesses = <double>[];
+    var converged = false;
     var n = 1;
     var diff = tolerance + 1;
 
@@ -127,15 +145,17 @@ final class Secant extends NonLinear {
       ++n;
 
       guesses.add(xCurr);
+      converged = NonLinearUtils.isNarrow(xPrev, xCurr, tolerance);
       fCurr = evaluateOn(xCurr);
       NonLinearUtils.checkFiniteValue(xCurr, fCurr);
 
       // Early exit if we've found the exact root
       if (fCurr == 0) {
+        converged = true;
         break;
       }
     }
 
-    return NonLinearUtils.resultOf(this, guesses);
+    return (guesses: guesses, converged: converged);
   }
 }

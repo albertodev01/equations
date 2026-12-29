@@ -2,7 +2,10 @@
 
  - Added the `ComplexSystemSolver` types to solve systems of linear equations whose coefficients or known values are complex numbers. The direct solvers are `ComplexGaussianElimination`, `ComplexLUSolver` and `ComplexCholeskySolver` (for Hermitian positive-definite matrices), and the iterative solvers are `ComplexJacobiSolver`, `ComplexGaussSeidelSolver` and `ComplexSORSolver`
  - Added `solveWithSteps` to all the iterative solvers, both real and complex. It returns the values after each step and whether the method converged, without throwing when it doesn't
+ - Added `NonLinear.solveWithStatus`, which returns the same values as `solve` and also tells whether the algorithm converged and the value of `|f(x)|` at the last guess
+ - Added the optional `maxEvaluations` parameter to `AdaptiveQuadrature`, which limits the number of function evaluations
  - Added `ComplexMatrix.isHermitian` and `ComplexMatrix.conjugateTranspose`
+ - Fixed `Bisection.solve`, which returned no guesses when the interval was already smaller than the tolerance. It now returns the midpoint
  - Fixed `eigenvalues` on matrices with extreme values. With `NaN` or infinite values, 1x1 and 2x2 matrices now throw a `MatrixException`, as bigger ones already did. With huge or tiny elements (around `1e200` or `1e-200`), it no longer throws, returns wrong values or never ends
  - Fixed `RealMatrix.eigenDecomposition` with huge or tiny elements. It either never ended or reported that the matrix isn't diagonalizable
  - Fixed `Quadratic.solutions`, which returned `NaN` when the roots were extremely small

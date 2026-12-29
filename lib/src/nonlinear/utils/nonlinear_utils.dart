@@ -2,6 +2,11 @@ import 'dart:math' as math;
 
 import 'package:equations/equations.dart';
 
+/// The outcome of a root-finding algorithm: the `guesses` it generated, and
+/// whether it stopped because it `converged` (rather than because it reached
+/// the maximum number of steps).
+typedef RootSearch = ({List<double> guesses, bool converged});
+
 /// Utility methods shared by the [NonLinear] root-finding algorithms.
 abstract final class NonLinearUtils {
   /// Builds the record returned by [NonLinear.solve] of the given [method] from
@@ -17,6 +22,34 @@ abstract final class NonLinearUtils {
       guesses: guesses,
       convergence: method.convergence(guesses, guesses.length),
       efficiency: method.efficiency(guesses, guesses.length),
+    );
+  }
+
+  /// Builds the record returned by [NonLinear.solveWithStatus] of the given
+  /// [method] from the outcome of the [search].
+  ///
+  /// When the function is exactly zero at the last guess, the method has always
+  /// converged. The loops of some algorithms don't evaluate the function at the
+  /// guess of their last step, so they can't notice it.
+  static ({
+    List<double> guesses,
+    double convergence,
+    double efficiency,
+    bool converged,
+    double residual,
+  })
+  statusOf(NonLinear method, RootSearch search) {
+    final (:guesses, :converged) = search;
+    final residual = guesses.isEmpty
+        ? double.nan
+        : method.evaluateOn(guesses.last).abs();
+
+    return (
+      guesses: guesses,
+      convergence: method.convergence(guesses, guesses.length),
+      efficiency: method.efficiency(guesses, guesses.length),
+      converged: converged || residual == 0,
+      residual: residual,
     );
   }
 

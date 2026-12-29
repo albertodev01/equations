@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:equations/equations.dart';
+import 'package:equations/src/nonlinear/utils/nonlinear_utils.dart';
 
 /// {@template nonlinear}
 /// An abstract class that represents a nonlinear equation, which can be solved
@@ -146,12 +147,76 @@ abstract base class NonLinear {
   /// The algorithm also stops after [maxSteps] iterations, without throwing an
   /// exception, so the last guess is not always close to a root. In addition,
   /// the guesses can converge to a point where the function is not continuous
-  /// (such as `x = 0` in `1/x`). To make sure that the last guess is a root,
-  /// check that the function is close to zero there with [evaluateOn].
+  /// (such as `x = 0` in `1/x`). Use [solveWithStatus] to know whether the
+  /// algorithm converged and how close to zero the function is there.
   ///
   /// Throws a [NonlinearException] if the algorithm can't start (for example,
   /// because the root is not bracketed) or can't continue, because a value of
   /// the function or a denominator is not valid. Throws an
   /// [ExpressionParserException] if [function] cannot be parsed.
   ({List<double> guesses, double convergence, double efficiency}) solve();
+
+  /// Runs the root-finding algorithm like [solve], and also tells whether it
+  /// converged. In addition to the fields returned by [solve], the record has:
+  ///
+  ///  - a `converged` named field, which is `true` when the algorithm reached
+  ///    the required [tolerance] (or the best precision allowed by a [double],
+  ///    when the root is so large that [tolerance] can't be reached) or found a
+  ///    point where the function is exactly zero. It is `false` when the
+  ///    algorithm stopped because of [maxSteps];
+  ///
+  ///  - a `residual` named field, which is `|f(x)|` at the last guess. It can
+  ///    be [double.nan] or infinite if the function isn't defined there, and
+  ///    it's [double.nan] if there are no guesses.
+  ///
+  /// An algorithm that converged has not always found a root. For example,
+  /// [Bisection] converges to `x = 0` in `1/x`, where the sign of the function
+  /// changes but there is no root. In this case, `residual` is very large:
+  ///
+  /// ```dart
+  /// const solver = Bisection(function: '1/x', a: -1, b: 2);
+  /// final status = solver.solveWithStatus();
+  ///
+  /// print(status.converged); // true
+  /// print(status.residual > 1e9); // true
+  /// ```
+  ///
+  /// On the other hand, a small `residual` doesn't always mean that the last
+  /// guess is close to a root, because the function can be almost flat.
+  ///
+  /// All the algorithms of this package know why they stopped. For other
+  /// subclasses, the default implementation calls [solve] and estimates
+  /// `converged`: it is `true` when the last two guesses differ by less than
+  /// [tolerance] or when `residual` is smaller than [tolerance]. Override this
+  /// method to return the exact value.
+  ///
+  /// Throws the same exceptions as [solve].
+  ({
+    List<double> guesses,
+    double convergence,
+    double efficiency,
+    bool converged,
+    double residual,
+  })
+  solveWithStatus() {
+    final (:guesses, :convergence, :efficiency) = solve();
+    final residual = guesses.isEmpty
+        ? double.nan
+        : evaluateOn(guesses.last).abs();
+    final isStable =
+        guesses.length > 1 &&
+        NonLinearUtils.isNarrow(
+          guesses[guesses.length - 2],
+          guesses.last,
+          tolerance,
+        );
+
+    return (
+      guesses: guesses,
+      convergence: convergence,
+      efficiency: efficiency,
+      converged: isStable || residual == 0 || residual < tolerance,
+      residual: residual,
+    );
+  }
 }

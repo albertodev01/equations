@@ -301,5 +301,77 @@ void main() {
         verifyRelative('x^4', 1, -1, -0.4);
       });
     });
+
+    group('maxEvaluations', () {
+      AdaptiveQuadrature build(String function, [int? maxEvaluations]) =>
+          AdaptiveQuadrature(
+            function: function,
+            lowerBound: 0,
+            upperBound: 1,
+            maxEvaluations: maxEvaluations,
+          );
+
+      final throwsLimit = throwsA(
+        isA<NumericalIntegrationException>().having(
+          (e) => e.message,
+          'message',
+          contains('function evaluations'),
+        ),
+      );
+
+      /// Expects the same result and the same guesses.
+      void expectSame(AdaptiveQuadrature actual, AdaptiveQuadrature expected) {
+        final (:guesses, :result) = actual.integrate();
+        final other = expected.integrate();
+
+        expect(guesses, orderedEquals(other.guesses));
+        expect(result, equals(other.result));
+      }
+
+      test('There is no limit by default', () {
+        expect(build('x^2').maxEvaluations, isNull);
+      });
+
+      test('Throws only when more evaluations are needed', () {
+        // Simpson's rule is exact for x^2, so nothing is split: 7 points for
+        // the initial subintervals and 3 more for each of the 6 subintervals
+        expectSame(build('x^2', 25), build('x^2'));
+
+        for (final limit in [24, 7, 1, 0, -1]) {
+          expect(build('x^2', limit).integrate, throwsLimit);
+        }
+      });
+
+      test('Stops functions that need too many evaluations', () {
+        expect(build('sin(100000*x)', 5000).integrate, throwsLimit);
+      });
+
+      test("A limit that isn't reached doesn't change the result", () {
+        expectSame(build('e^x', 100000), build('e^x'));
+      });
+
+      test('The count restarts on every call', () {
+        final quadrature = build('x^2', 25)..integrate();
+        expect(quadrature.integrate, returnsNormally);
+      });
+
+      test('Not needed when the bounds are equal', () {
+        const quadrature = AdaptiveQuadrature(
+          function: 'x',
+          lowerBound: 1,
+          upperBound: 1,
+          maxEvaluations: 0,
+        );
+        expect(quadrature.integrate().result, isZero);
+      });
+
+      test('Is part of the equality', () {
+        expect(build('x', 100), equals(build('x', 100)));
+        expect(build('x', 100).hashCode, equals(build('x', 100).hashCode));
+        expect(build('x', 100), isNot(equals(build('x', 200))));
+        expect(build('x', 100), isNot(equals(build('x'))));
+        expect(build('x'), isNot(equals(build('x', 100))));
+      });
+    });
   });
 }
