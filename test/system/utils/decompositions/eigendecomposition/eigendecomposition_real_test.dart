@@ -604,6 +604,37 @@ void main() {
       expectRealMatrixClose(large * v, v * largeD);
     });
 
+    test('Matrices with huge or tiny elements', () {
+      final random = Random(64);
+
+      // The scales are powers of 2, so the scaled matrices are exact and they
+      // have the same eigenvectors.
+      for (final exponent in [-1000, -700, 700, 1000]) {
+        final scale = pow(2.0, exponent).toDouble();
+
+        for (var n = 1; n <= 5; n++) {
+          final general = _randomReal(n, n, random);
+
+          for (final matrix in [general, general + general.transpose()]) {
+            RealMatrix scaledBy(RealMatrix source, double factor) =>
+                RealMatrix.fromFlattenedData(
+                  rows: n,
+                  columns: n,
+                  data: source.flattenData.map((x) => x * factor).toList(),
+                );
+
+            final [v, d, inverseV] = EigendecompositionReal(
+              matrix: scaledBy(matrix, scale),
+            ).decompose();
+            final unscaledD = scaledBy(d, 1 / scale);
+
+            expectRealMatrixClose(v * unscaledD * inverseV, matrix);
+            expectRealMatrixClose(matrix * v, v * unscaledD);
+          }
+        }
+      }
+    });
+
     test('Defective matrices are rejected', () {
       final jordanBlocks = [
         RealMatrix.fromFlattenedData(

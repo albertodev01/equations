@@ -33,9 +33,9 @@ typedef OdeFunction = List<double> Function(double time, List<double> values);
 final class ButcherTableau {
   /// {@macro butcher_tableau}
   ///
-  /// The i-th row of [a] contains the `i` coefficients `a_i1, ..., a_i,i-1`,
-  /// so the first row is empty. The lists [a], [b] and [c] must have the same
-  /// length, which is the number of stages.
+  /// The i-th row of [a] contains the `i - 1` coefficients of the i-th slope,
+  /// `a_i1, ..., a_i,i-1`, so the first row is empty. The lists [a], [b] and
+  /// [c] must have the same length, which is the number of stages.
   const new({
     required this.a,
     required this.b,
@@ -82,7 +82,7 @@ final class ButcherTableau {
   );
 
   /// The coefficients `a_ij` that define the point where each slope is
-  /// evaluated: the i-th row contains `i` values.
+  /// evaluated. The i-th row contains `i - 1` values, starting from `i = 1`.
   final List<List<double>> a;
 
   /// The weights `b_i` of the slopes in the final combination.

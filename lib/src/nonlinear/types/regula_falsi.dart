@@ -27,6 +27,10 @@ import 'package:equations/src/nonlinear/utils/nonlinear_utils.dart';
 ///     variant: when the same endpoint is kept for two steps in a row, its
 ///     function value is halved in the formula. This moves the next point
 ///     towards the root and makes the convergence superlinear (about 1.44).
+///
+///   - The algorithm stops when the width of the interval that contains the
+///     root is smaller than about [tolerance] or when the function is exactly
+///     zero at the new guess.
 /// {@endtemplate}
 final class RegulaFalsi extends NonLinear {
   /// {@macro regula_falsi}

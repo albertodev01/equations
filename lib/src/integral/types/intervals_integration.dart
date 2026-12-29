@@ -24,6 +24,10 @@ import 'package:equations/equations.dart';
 /// automatically adjust the subinterval sizes based on the function's behavior,
 /// using more subdivisions where the function varies rapidly and fewer where it
 /// is smooth.
+///
+/// Interval-based methods don't check the values of the function. If it isn't
+/// finite at one of the sampled points, the result isn't finite either and no
+/// exception is thrown.
 /// {@endtemplate}
 abstract base class IntervalsIntegration extends NumericalIntegration {
   /// {@macro intervals_integration}

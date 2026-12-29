@@ -2,8 +2,8 @@ import 'package:equations/equations.dart';
 
 /// {@template newton_interpolation}
 /// Newton interpolation based on **finite differences**. It builds the unique
-/// polynomial of degree `n-1` that passes through `n` equally spaced nodes,
-/// using either Newton's forward difference formula or Newton's backward
+/// polynomial of degree at most `n-1` that passes through `n` equally spaced
+/// nodes, using either Newton's forward difference formula or Newton's backward
 /// difference formula.
 ///
 /// - **Forward differences**: best used when interpolating near the beginning

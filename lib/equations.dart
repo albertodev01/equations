@@ -1,11 +1,11 @@
 /// The `equations` package helps you with:
 ///
 ///  - solving polynomial equations and inequalities;
-///  - solve nonlinear equations;
-///  - solve systems of nonlinear equations;
-///  - solve ordinary differential equations and systems of them, both
+///  - solving nonlinear equations;
+///  - solving systems of nonlinear equations;
+///  - solving ordinary differential equations and systems of them, both
 ///    initial value problems and boundary value problems;
-///  - solve linear systems of equations.
+///  - solving systems of linear equations, with real or complex coefficients.
 ///
 /// In addition, you can also find utilities to work with:
 ///
@@ -64,13 +64,20 @@ export 'src/ode/types/fixed_step_methods/heun.dart';
 export 'src/ode/types/fixed_step_methods/midpoint_method.dart';
 export 'src/ode/types/fixed_step_methods/runge_kutta4.dart';
 export 'src/ode/types/fixed_step_ode_solver.dart';
+export 'src/system/complex_system.dart';
 export 'src/system/system.dart';
-export 'src/system/types/cholesky.dart';
-export 'src/system/types/gauss.dart';
-export 'src/system/types/gauss_seidel.dart';
-export 'src/system/types/jacobi.dart';
-export 'src/system/types/lu.dart';
-export 'src/system/types/sor.dart';
+export 'src/system/types/complex/complex_cholesky.dart';
+export 'src/system/types/complex/complex_gauss.dart';
+export 'src/system/types/complex/complex_gauss_seidel.dart';
+export 'src/system/types/complex/complex_jacobi.dart';
+export 'src/system/types/complex/complex_lu.dart';
+export 'src/system/types/complex/complex_sor.dart';
+export 'src/system/types/real/cholesky.dart';
+export 'src/system/types/real/gauss.dart';
+export 'src/system/types/real/gauss_seidel.dart';
+export 'src/system/types/real/jacobi.dart';
+export 'src/system/types/real/lu.dart';
+export 'src/system/types/real/sor.dart';
 export 'src/system/utils/matrix.dart';
 export 'src/system/utils/matrix/complex_matrix.dart';
 export 'src/system/utils/matrix/real_matrix.dart';

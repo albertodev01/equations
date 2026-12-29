@@ -74,7 +74,9 @@ typedef _Evaluator = double Function(List<double> values);
 ///
 /// Numbers can use the scientific notation, with a lowercase `e` and no spaces:
 /// `1.5e3` is `1500` and `2e-3` is `0.002`. Write `2*e - 3` if `e` is Euler's
-/// number.
+/// number. A decimal number must have a digit before the point, so `.5` is not
+/// valid, and the name of a function must be immediately followed by the
+/// opening parenthesis, so `sin (x)` is not valid.
 ///
 /// This parser is also able to recognize some constants:
 ///
@@ -137,7 +139,7 @@ final class MultiExpressionParser {
     }
   }
 
-  /// The names of the variables, in the same order of the values given to
+  /// The names of the variables, in the same order as the values given to
   /// [evaluateOn]. This list cannot be modified.
   final List<String> variables;
 

@@ -167,7 +167,7 @@ abstract base class OdeSolver {
   ///   - [variables] are the names of the unknown functions, which must be as
   ///     many as the equations;
   ///   - [initialValues] contains the value of each variable at [start], in
-  ///     the same order of [variables];
+  ///     the same order as [variables];
   ///   - [start] is the value of the independent variable where the initial
   ///     values are given;
   ///   - [end] is the value of the independent variable where the integration
@@ -188,7 +188,7 @@ abstract base class OdeSolver {
   ///
   /// Throws an [ExpressionParserException] if the names of the variables or
   /// the name of the time variable are not valid, or if the time variable has
-  /// the same name of a variable (see [MultiExpressionParser] for the rules).
+  /// the same name as a variable (see [MultiExpressionParser] for the rules).
   new({
     required List<String> equations,
     required List<String> variables,
@@ -229,11 +229,11 @@ abstract base class OdeSolver {
   /// the i-th variable. This list cannot be modified.
   final List<String> equations;
 
-  /// The names of the unknown functions, in the same order of [equations] and
+  /// The names of the unknown functions, in the same order as [equations] and
   /// [initialValues]. This list cannot be modified.
   final List<String> variables;
 
-  /// The value of each variable at [start], in the same order of [variables].
+  /// The value of each variable at [start], in the same order as [variables].
   /// This list cannot be modified.
   final List<double> initialValues;
 
@@ -285,7 +285,7 @@ abstract base class OdeSolver {
       'd(${variables.join(', ')})/d$timeVariable = [${equations.join(', ')}]';
 
   /// Evaluates the equations when the independent variable is equal to [time]
-  /// and the variables are equal to [values] (in the same order of
+  /// and the variables are equal to [values] (in the same order as
   /// [variables]). The i-th value of the returned list is the derivative of
   /// the i-th variable.
   ///

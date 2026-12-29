@@ -5,21 +5,23 @@ import 'package:equations/equations.dart';
 /// definite integrals using linear interpolation. Given the integral of f(x)
 /// from a to b, the trapezoidal rule approximates it as:
 ///
-///   (h/2) * [f(x_0) + 2f(x_1) + 2f(x_2) + ... + 2f(x_(n-1)) + f(x_n)]
+/// ```none
+/// (h/2) * [f(x_0) + 2f(x_1) + 2f(x_2) + ... + 2f(x_(n-1)) + f(x_n)]
+/// ```
 ///
 /// where:
-/// - h = (b - a) / n is the step size
-/// - x_i = a + i*h for i = 0, 1, 2, ..., n
-/// - n is the number of intervals
+/// - `h = (b - a) / n` is the step size
+/// - `x_i = a + i*h` for `i = 0, 1, 2, ..., n`
+/// - `n` is the number of intervals
 ///
 /// The trapezoidal rule has an error of O(h^2), meaning the error
 /// decreases quadratically as the number of intervals increases. The method is
 /// exact for linear functions and provides good accuracy for smooth functions.
 ///
 /// This algorithm requires the [intervals] parameter, which indicates how many
-/// partitions must be computed by the algorithm. The larger the number of
-/// intervals, the better the approximation (but at increased computational
-/// cost).
+/// partitions must be computed by the algorithm. It must be positive. The
+/// larger the number of intervals, the better the approximation (but at
+/// increased computational cost).
 /// {@endtemplate}
 base class TrapezoidalRule extends IntervalsIntegration {
   /// {@macro trapezoidal_rule}

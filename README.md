@@ -17,7 +17,7 @@
 - solve systems of nonlinear equations with `NonLinearSystem` types;
 - solve ordinary differential equations (initial value problems) with `OdeSolver` types;
 - solve boundary value problems for ordinary differential equations with `BvpSolver` types;
-- solve systems of linear equations with `SystemSolver` types.
+- solve systems of linear equations with `SystemSolver` types (or `ComplexSystemSolver` types, when some values are complex).
 
 The package also provides utilities for:
 

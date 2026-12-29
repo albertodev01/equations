@@ -1,8 +1,9 @@
 import 'package:equations/equations.dart';
 
 /// {@template sylvester_matrix}
-/// The Sylvester matrix is used to compute the discriminant of a polynomial of
-/// any degree.
+/// Builds the Sylvester matrix of a polynomial `P` and its derivative `P'`. The
+/// determinant of this matrix is the resultant of `P` and `P'`, which is used
+/// to compute the discriminant of a polynomial of any degree.
 /// {@endtemplate}
 final class SylvesterMatrix {
   /// {@macro sylvester_matrix}
@@ -31,6 +32,8 @@ final class SylvesterMatrix {
   /// `n - 1` rows contain the coefficients of `P` and the last `n` rows contain
   /// the coefficients of `P'`. Each row is shifted one column to the right
   /// with respect to the previous one of the same kind.
+  ///
+  /// Throws a [MatrixException] if the polynomial is a constant.
   ComplexMatrix buildMatrix() {
     final coefficients = polynomial.coefficients;
 
@@ -67,13 +70,26 @@ final class SylvesterMatrix {
     );
   }
 
-  /// Computes the determinant of the Sylvester matrix.
+  /// Computes the determinant of the Sylvester matrix, which is the resultant
+  /// of `P` and `P'`. This is not the discriminant of `P`: they differ by the
+  /// factor described in [polynomialDiscriminant].
+  ///
+  /// Throws a [MatrixException] if the polynomial is a constant.
   Complex matrixDeterminant() => buildMatrix().determinant();
 
-  /// The discriminant of a polynomial P(x) is the determinant of the Sylvester
-  /// matrix of P and P' (where P' is the derivative of P).
+  /// Computes the discriminant of the polynomial `P` from the determinant of
+  /// the Sylvester matrix of `P` and its derivative `P'`:
   ///
-  /// Polynomials of degree 4 or lower use their closed-form discriminant.
+  /// ```none
+  /// Disc(P) = (-1)^(n * (n - 1) / 2) * det(S) / a_n
+  /// ```
+  ///
+  /// where `n` is the degree of `P`, `a_n` is its leading coefficient and `S`
+  /// is the matrix returned by [buildMatrix].
+  ///
+  /// Polynomials of degree 4 or lower use their closed-form discriminant. The
+  /// discriminant of a constant is not defined, so the real and the imaginary
+  /// parts of the result are both `NaN`.
   Complex polynomialDiscriminant() {
     final coefficients = polynomial.coefficients;
 

@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:equations/equations.dart';
 import 'package:equations/src/system/utils/solver_utils.dart';
 
@@ -15,15 +13,17 @@ import 'package:equations/src/system/utils/solver_utils.dart';
 ///
 /// The method is guaranteed to converge if the [matrix] `A` is strictly
 /// diagonally dominant. This is a sufficient condition, not a necessary one:
-/// the method may converge for other matrices too. The elements on the main
-/// diagonal must not be zero, because every step divides by them.
+/// the method may converge for other matrices too. Unlike the Gauss-Seidel
+/// method, it may fail on symmetric positive-definite matrices that are not
+/// diagonally dominant. The elements on the main diagonal must not be zero,
+/// because every step divides by them.
 ///
 /// The [solve] method stops when the largest change of a component between
 /// two steps is at most `precision * max(1, m)`, where `m` is the largest
 /// absolute value of a component. It throws a [SystemSolverException] if the
 /// method diverges or doesn't converge within [maxSteps] steps.
 ///
-/// Example:
+/// ## Example
 ///
 /// ```dart
 /// final solver = JacobiSolver(
@@ -45,6 +45,7 @@ final class JacobiSolver extends SystemSolver {
   ///
   /// {@macro jacobi_solver}
   ///
+  /// {@template iterative_solver_parameters}
   /// Parameters:
   ///   - [matrix] is the matrix containing the equations;
   ///   - [knownValues] is the vector with the known values;
@@ -58,7 +59,9 @@ final class JacobiSolver extends SystemSolver {
   ///   - The length of [knownValues] or [x0] doesn't match the matrix size, or
   ///   - The matrix, [knownValues] or [x0] contain NaN or infinite values, or
   ///   - The matrix has a zero on its main diagonal, or
+  ///   - The [precision] is negative, NaN or infinite, or
   ///   - [maxSteps] is smaller than 1.
+  /// {@endtemplate}
   new({
     required super.matrix,
     required super.knownValues,
@@ -66,22 +69,32 @@ final class JacobiSolver extends SystemSolver {
     super.precision,
     this.maxSteps = 1000,
   }) : x0 = x0 ?? List<double>.filled(knownValues.length, 0) {
-    validateIterativeSolver(matrix: matrix, x0: this.x0, maxSteps: maxSteps);
+    validateIterativeSolver(
+      matrix: matrix,
+      x0: this.x0,
+      maxSteps: maxSteps,
+      zero: 0,
+      isFinite: (value) => value.isFinite,
+    );
   }
 
+  /// {@template iterative_solver_x0}
   /// The initial vector `x`, needed to start the algorithm.
+  /// {@endtemplate}
   final List<double> x0;
 
+  /// {@template iterative_solver_max_steps}
   /// The maximum number of iterations to be made by the algorithm.
   ///
   /// If the algorithm doesn't converge within this number of iterations,
   /// [solve] throws a [SystemSolverException].
+  /// {@endtemplate}
   final int maxSteps;
 
   /// Returns whether the matrix is (weakly) diagonally dominant.
   ///
-  /// See [SystemSolver.isDiagonallyDominant]. Only strict diagonal dominance
-  /// guarantees that the Jacobi method converges.
+  /// See [SystemSolver.isDiagonallyDominant]. Weak dominance alone doesn't
+  /// guarantee that the Jacobi method converges, while strict dominance does.
   bool isDiagonallyDominant() => SystemSolver.isDiagonallyDominant(matrix);
 
   @override
@@ -109,49 +122,33 @@ final class JacobiSolver extends SystemSolver {
   );
 
   @override
-  List<double> solve() {
-    const methodName = 'Jacobi method';
-    final n = size;
-    final a = matrix.flattenData;
+  List<double> solve() => iterativeSolution(
+    x0: x0,
+    step: jacobiStep(matrix, knownValues),
+    precision: precision,
+    maxSteps: maxSteps,
+    methodName: 'Jacobi method',
+  );
 
-    // Two buffers, swapped after each step: the new components are computed
-    // from the previous ones only.
-    var current = List<double>.of(x0, growable: false);
-    var next = List<double>.filled(n, 0);
-
-    for (var step = 0; step < maxSteps; ++step) {
-      var maxChange = 0.0;
-      var maxValue = 0.0;
-
-      for (var i = 0; i < n; ++i) {
-        final row = n * i;
-        var sigma = 0.0;
-        for (var j = 0; j < n; ++j) {
-          if (j != i) {
-            sigma += a[row + j] * current[j];
-          }
-        }
-
-        final updated = (knownValues[i] - sigma) / a[row + i];
-        maxChange = math.max(maxChange, (updated - current[i]).abs());
-        maxValue = math.max(maxValue, updated.abs());
-        next[i] = updated;
-      }
-
-      final previous = current;
-      current = next;
-      next = previous;
-
-      if (hasConverged(
-        maxChange: maxChange,
-        maxValue: maxValue,
+  /// {@template iterative_solver_solve_with_steps}
+  /// Runs the same algorithm as [solve], but returns the values of `x` after
+  /// each step:
+  ///
+  ///  - `steps` contains the vector computed by each step, in order. The
+  ///    initial guess [x0] is not included. When the method converges, the last
+  ///    vector is the solution returned by [solve];
+  ///  - `converged` is `true` when the required [precision] was reached.
+  ///
+  /// Unlike [solve], this method doesn't throw when the algorithm diverges or
+  /// doesn't converge within [maxSteps] steps: `converged` is `false` and
+  /// `steps` contains the steps made so far. The step whose values are no
+  /// longer finite, if any, is left out.
+  /// {@endtemplate}
+  ({List<List<double>> steps, bool converged}) solveWithSteps() =>
+      iterativeSteps(
+        x0: x0,
+        step: jacobiStep(matrix, knownValues),
         precision: precision,
-        methodName: methodName,
-      )) {
-        return current;
-      }
-    }
-
-    throw notConvergedException(methodName, maxSteps);
-  }
+        maxSteps: maxSteps,
+      );
 }

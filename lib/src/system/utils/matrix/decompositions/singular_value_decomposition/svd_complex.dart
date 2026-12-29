@@ -57,7 +57,7 @@ final class SVDComplex
     // because the singular values in E' are real.
     if (matrix.rowCount < matrix.columnCount) {
       final [e, u, v] = SVDComplex(
-        matrix: _conjugateTranspose(matrix),
+        matrix: matrix.conjugateTranspose(),
       ).decompose();
 
       return [e.transpose(), v, u];
@@ -292,15 +292,4 @@ final class SVDComplex
   /// The squared magnitude of [value].
   static double _squaredAbs(Complex value) =>
       value.real * value.real + value.imaginary * value.imaginary;
-
-  /// The conjugate transpose of [source].
-  static ComplexMatrix _conjugateTranspose(ComplexMatrix source) =>
-      ComplexMatrix.fromFlattenedData(
-        rows: source.columnCount,
-        columns: source.rowCount,
-        data: List<Complex>.generate(
-          source.rowCount * source.columnCount,
-          (k) => source(k % source.rowCount, k ~/ source.rowCount).conjugate(),
-        ),
-      );
 }

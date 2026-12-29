@@ -3,6 +3,9 @@ import 'package:equations/src/interpolation/utils/spline_function.dart';
 /// {@template linear_spline}
 /// Represents a linear spline from a given set of control points. The
 /// interpolated curve will be monotonic if the control points are monotonic.
+///
+/// The control points are not validated: there must be at least 2 of them, with
+/// strictly increasing `x` values.
 /// {@endtemplate}
 final class LinearSpline extends SplineFunction {
   /// {@macro linear_spline}

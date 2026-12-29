@@ -5,12 +5,14 @@ import 'package:equations/equations.dart';
 /// value of a definite integral using quadratic polynomials. Given the integral
 /// of f(x) from a to b, Simpson's rule approximates it as:
 ///
-///   (h/3) * [f(x_0) + 4f(x_1) + 2f(x_2) + ... + 4f(x_(n-1)) + f(x_n)]
+/// ```none
+/// (h/3) * [f(x_0) + 4f(x_1) + 2f(x_2) + ... + 4f(x_(n-1)) + f(x_n)]
+/// ```
 ///
 /// where:
-/// - h = (b - a) / n is the step size
-/// - n is the number of intervals (must be even)
-/// - x_i = a + i*h for i = 0, 1, 2, ..., n
+/// - `h = (b - a) / n` is the step size
+/// - `n` is the number of intervals (must be even)
+/// - `x_i = a + i*h` for `i = 0, 1, 2, ..., n`
 ///
 /// Simpson's Rule has an error of O(h^4), making it more accurate than the
 /// Trapezoidal Rule (O(h^2)) for smooth functions. The method is exact for
@@ -19,6 +21,8 @@ import 'package:equations/equations.dart';
 /// - [intervals] must be a positive even number, because each quadratic
 ///   polynomial spans two subintervals;
 /// - the function should be continuous on `[lowerBound, upperBound]`;
+/// - for the O(h^4) error, the function should also be smooth (its first four
+///   derivatives should be continuous).
 /// {@endtemplate}
 base class SimpsonRule extends IntervalsIntegration {
   /// {@macro simpson_rule}
@@ -38,8 +42,8 @@ base class SimpsonRule extends IntervalsIntegration {
   /// `x_i = lowerBound + i * h`, for `i = 0, 1, ..., intervals`, so it has
   /// `intervals + 1` elements.
   ///
-  /// Also throws a [NumericalIntegrationException] if [intervals] is not
-  /// positive or odd.
+  /// Also throws a [NumericalIntegrationException] if [intervals] is not a
+  /// positive even number.
   @override
   ({List<double> guesses, double result}) integrate() {
     if (!lowerBound.isFinite || !upperBound.isFinite) {

@@ -23,7 +23,7 @@ final class EmbeddedButcherTableau {
   ///
   /// The [order] is the order of the weights of [tableau], and
   /// [embeddedOrder] is the order of [embeddedWeights], which must have the
-  /// same length of the weights of [tableau]. The optional [denseOutput]
+  /// same length as the weights of [tableau]. The optional [denseOutput]
   /// contains the coefficients of a continuous extension of [tableau].
   const new({
     required this.tableau,

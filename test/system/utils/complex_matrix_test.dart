@@ -2837,8 +2837,49 @@ void main() {
         );
 
         expect(hermitian.isSymmetric(), isFalse);
+        expect(hermitian.isHermitian(), isTrue);
         expect(hermitian, equals(conjugateTranspose(hermitian)));
         expect(symmetric.isSymmetric(), isTrue);
+        expect(symmetric.isHermitian(), isFalse);
+      });
+
+      test('Hermitian matrices are square and have a real diagonal', () {
+        expect(ComplexMatrix(rows: 2, columns: 3).isHermitian(), isFalse);
+        expect(
+          ComplexMatrix.diagonal(
+            rows: 2,
+            columns: 2,
+            diagonalValue: const Complex(1, 1e-15),
+          ).isHermitian(),
+          isFalse,
+        );
+      });
+
+      test('Conjugate transpose of a rectangular matrix', () {
+        final matrix = ComplexMatrix.fromData(
+          rows: 2,
+          columns: 3,
+          data: const [
+            [Complex(1, 2), Complex(3, -4), Complex.fromReal(5)],
+            [Complex.i(), Complex.zero(), Complex(-6, 7)],
+          ],
+        );
+
+        expect(
+          matrix.conjugateTranspose(),
+          equals(
+            ComplexMatrix.fromData(
+              rows: 3,
+              columns: 2,
+              data: const [
+                [Complex(1, -2), Complex(0, -1)],
+                [Complex(3, 4), Complex.zero()],
+                [Complex.fromReal(5), Complex(-6, -7)],
+              ],
+            ),
+          ),
+        );
+        expect(matrix.conjugateTranspose().conjugateTranspose(), matrix);
       });
 
       test('Rectangular matrices', () {
@@ -2916,6 +2957,83 @@ void main() {
               const MoreOrLessEquals(0, precision: 1e-9),
             );
           }
+        }
+      });
+
+      test('Eigenvalues reject NaN and infinite values', () {
+        const invalid = [
+          Complex.fromReal(double.nan),
+          Complex.fromImaginary(double.nan),
+          Complex.fromReal(double.infinity),
+          Complex.fromImaginary(double.negativeInfinity),
+        ];
+
+        for (var n = 1; n <= 3; n++) {
+          for (final value in invalid) {
+            for (var k = 0; k < n * n; k++) {
+              for (final other in const [Complex.zero(), Complex.i()]) {
+                final matrix = ComplexMatrix.fromFlattenedData(
+                  rows: n,
+                  columns: n,
+                  data: List<Complex>.generate(
+                    n * n,
+                    (i) => i == k ? value : other,
+                  ),
+                );
+
+                expect(matrix.eigenvalues, throwsA(isA<MatrixException>()));
+              }
+            }
+          }
+        }
+      });
+
+      test('Eigenvalues of matrices with huge or tiny elements', () {
+        final random = Random(20);
+
+        // The products of these elements overflow or underflow. The matrices
+        // are not symmetric nor diagonal, and the scales are powers of 2 so
+        // that the scaled matrices are exact.
+        for (final exponent in [-1000, -700, 700, 1000]) {
+          final scale = pow(2.0, exponent).toDouble();
+
+          for (var n = 1; n <= 4; n++) {
+            final a = randomMatrix(n, n, random);
+            final expected = a.eigenvalues();
+            final eigenvalues = ComplexMatrix.fromFlattenedData(
+              rows: n,
+              columns: n,
+              data: a.flattenData
+                  .map(
+                    (value) => Complex(
+                      value.real * scale,
+                      value.imaginary * scale,
+                    ),
+                  )
+                  .toList(),
+            ).eigenvalues();
+
+            expect(eigenvalues.length, equals(n));
+            for (var i = 0; i < n; i++) {
+              expect(
+                eigenvalues[i].real / scale,
+                closeTo(expected[i].real, 1e-9),
+              );
+              expect(
+                eigenvalues[i].imaginary / scale,
+                closeTo(expected[i].imaginary, 1e-9),
+              );
+            }
+          }
+        }
+      });
+
+      test('Eigenvalues of the zero matrix', () {
+        for (var n = 1; n <= 3; n++) {
+          expect(
+            ComplexMatrix(rows: n, columns: n).eigenvalues(),
+            equals(List<Complex>.filled(n, const Complex.zero())),
+          );
         }
       });
 

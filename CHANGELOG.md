@@ -1,3 +1,14 @@
+## 7.5.0
+
+ - Added the `ComplexSystemSolver` types to solve systems of linear equations whose coefficients or known values are complex numbers. The direct solvers are `ComplexGaussianElimination`, `ComplexLUSolver` and `ComplexCholeskySolver` (for Hermitian positive-definite matrices), and the iterative solvers are `ComplexJacobiSolver`, `ComplexGaussSeidelSolver` and `ComplexSORSolver`
+ - Added `solveWithSteps` to all the iterative solvers, both real and complex. It returns the values after each step and whether the method converged, without throwing when it doesn't
+ - Added `ComplexMatrix.isHermitian` and `ComplexMatrix.conjugateTranspose`
+ - Fixed `eigenvalues` on matrices with extreme values. With `NaN` or infinite values, 1x1 and 2x2 matrices now throw a `MatrixException`, as bigger ones already did. With huge or tiny elements (around `1e200` or `1e-200`), it no longer throws, returns wrong values or never ends
+ - Fixed `RealMatrix.eigenDecomposition` with huge or tiny elements. It either never ended or reported that the matrix isn't diagonalizable
+ - Fixed `Quadratic.solutions`, which returned `NaN` when the roots were extremely small
+ - Fixed inequalities whose roots have a large magnitude (such as `x - 1e15 > 0`), which returned no solutions
+  - Documentation updates
+
 ## 7.4.0
 
  - Added `Complex.fromString` and `Complex.tryParse`, which parse a complex number in the `a + bi` form, such as `2 + 3i`, `-i` or `1/2 - 16/5i`. When the string is malformed, `fromString` throws a `ComplexException` and `tryParse` returns `null`

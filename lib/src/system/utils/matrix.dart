@@ -269,6 +269,9 @@ abstract base class Matrix<T> {
   /// A symmetric matrix is a square matrix that is equal to its transpose.
   /// Because equal matrices have equal dimensions, only square matrices can be
   /// symmetric.
+  ///
+  /// The elements are compared exactly, without any tolerance. Complex elements
+  /// are not conjugated: use [ComplexMatrix.isHermitian] for that.
   bool isSymmetric() {
     if (!isSquareMatrix) {
       return false;
@@ -332,19 +335,30 @@ abstract base class Matrix<T> {
   ///
   /// Matrix addition is performed element-wise. Each element in the result
   /// is the sum of the corresponding elements in the two matrices.
+  ///
+  /// {@template matrix_shape_mismatch_error}
+  /// A [MatrixException] is thrown if the two matrices don't have the same
+  /// number of rows and columns.
+  /// {@endtemplate}
   Matrix<T> operator +(Matrix<T> other);
 
   /// Returns the difference of two matrices.
   ///
   /// Matrix subtraction is performed element-wise. Each element in the result
   /// is the difference of the corresponding elements in the two matrices.
+  ///
+  /// {@macro matrix_shape_mismatch_error}
   Matrix<T> operator -(Matrix<T> other);
 
   /// Returns the product of two matrices.
   ///
   /// Matrix multiplication is performed using the standard matrix
   /// multiplication algorithm. The element at position (i, j) in the result
-  /// is the dot product of row i of this matrix and column j of [other].
+  /// is the sum of the products of the elements in row i of this matrix and in
+  /// column j of [other].
+  ///
+  /// A [MatrixException] is thrown if the number of columns of this matrix is
+  /// not equal to the number of rows of [other].
   Matrix<T> operator *(Matrix<T> other);
 
   /// Returns the element-wise (Hadamard) division of two matrices.
@@ -356,8 +370,7 @@ abstract base class Matrix<T> {
   /// A division by a zero element follows the semantics of the `/` operator
   /// of [T] (for example, it produces infinity or `NaN` with [double]).
   ///
-  /// A [MatrixException] is thrown if the two matrices don't have the same
-  /// number of rows and columns.
+  /// {@macro matrix_shape_mismatch_error}
   Matrix<T> operator /(Matrix<T> other);
 
   /// Returns the transpose of this matrix.
@@ -409,7 +422,7 @@ abstract base class Matrix<T> {
   /// A [MatrixException] is thrown if the matrix is singular. A matrix is
   /// considered singular when a pivot of its LU decomposition (or the
   /// determinant, for 2x2 matrices) is negligible compared to the magnitude
-  /// of its elements.
+  /// of its elements. A 1x1 matrix is singular only when its element is zero.
   ///
   /// {@macro matrix_not_square_error}
   Matrix<T> inverse();
@@ -490,9 +503,13 @@ abstract base class Matrix<T> {
   /// Returns the eigenvalues associated with this matrix.
   ///
   /// Eigenvalues can only be computed if the matrix is **square**, meaning
-  /// that it must have the same number of columns and rows.
+  /// that it must have the same number of columns and rows. Each eigenvalue is
+  /// repeated according to its multiplicity, and the order isn't specified.
   ///
   /// {@macro matrix_not_square_error}
+  ///
+  /// A [MatrixException] is also thrown if the matrix contains NaN or infinite
+  /// values.
   List<Complex> eigenvalues();
 
   /// Factors the matrix using the LU decomposition with partial pivoting. In
@@ -525,13 +542,16 @@ abstract base class Matrix<T> {
   /// simply the transpose `L`<sup>T</sup>.
   ///
   /// The matrix must be Hermitian (symmetric, if real) and positive-definite.
-  /// This is **not** checked: only the lower triangular part of the matrix is
-  /// read.
+  /// The symmetry is **not** checked: only the elements on and below the main
+  /// diagonal are read. If the matrix is not Hermitian, the product of the
+  /// returned matrices is a different matrix. Use [isSymmetric] or
+  /// [ComplexMatrix.isHermitian] to check it.
   ///
   /// The returned list contains `L` at index 0 and `L`<sup>H</sup> at index 1.
   ///
   /// A [SystemSolverException] is thrown if the matrix is not
-  /// positive-definite.
+  /// positive-definite, or if the imaginary part of an element on the main
+  /// diagonal is larger than `1e-12` in absolute value.
   ///
   /// {@macro matrix_not_square_error}
   List<Matrix<T>> choleskyDecomposition();
@@ -546,6 +566,9 @@ abstract base class Matrix<T> {
   /// `R` is a `k`x[columnCount] matrix (the reduced QR decomposition).
   ///
   /// The returned list contains `Q` at index 0 and `R` at index 1.
+  ///
+  /// A [MatrixException] is thrown if the matrix contains NaN or infinite
+  /// values.
   List<Matrix<T>> qrDecomposition();
 
   /// Computes the `E`, `U`, and `V` matrices of the SVD (Singular Value
@@ -563,14 +586,14 @@ abstract base class Matrix<T> {
   /// index 2.
   ///
   /// A [MatrixException] is thrown if the matrix contains NaN or infinite
-  /// values.
+  /// values, or if the algorithm doesn't converge.
   List<Matrix<T>> singleValueDecomposition();
 
   /// Computes the `V`, `D`, and `V'` matrices of the eigendecomposition
   /// algorithm. In particular, this method returns the following matrices:
   ///
-  ///  - `V`: a square matrix whose i<sup>th</sup> column is the eigenvector of
-  ///         the source matrix;
+  ///  - `V`: a square matrix whose i<sup>th</sup> column is an eigenvector
+  ///         of the i<sup>th</sup> eigenvalue;
   ///  - `D`: a diagonal matrix whose diagonal elements are the corresponding
   ///         eigenvalues of A;
   ///  - `V'`: the inverse of V.

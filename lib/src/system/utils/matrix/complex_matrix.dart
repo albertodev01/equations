@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:equations/equations.dart';
+import 'package:equations/src/algebraic/utils/algebraic_utils.dart';
 import 'package:equations/src/system/utils/matrix/decompositions/eigenvalue_decomposition/eigendecomposition_complex.dart';
 import 'package:equations/src/system/utils/matrix/decompositions/qr_decomposition/qr_complex_decomposition.dart';
 import 'package:equations/src/system/utils/matrix/decompositions/singular_value_decomposition/svd_complex.dart';
@@ -203,6 +204,55 @@ base class ComplexMatrix extends Matrix<Complex> {
         return a[columnCount * c + r];
       }),
     );
+  }
+
+  /// Returns the conjugate transpose of this matrix, usually written as
+  /// `A`<sup>H</sup>: the rows and the columns are swapped, and every element
+  /// is replaced by its complex conjugate.
+  ///
+  /// When all the elements are real, this is the same as [transpose].
+  ComplexMatrix conjugateTranspose() {
+    final a = flattenData;
+
+    return ComplexMatrix.fromFlattenedData(
+      rows: columnCount,
+      columns: rowCount,
+      data: List<Complex>.generate(a.length, (k) {
+        final r = k ~/ rowCount;
+        final c = k % rowCount;
+
+        return a[columnCount * c + r].conjugate();
+      }),
+    );
+  }
+
+  /// A Hermitian matrix is a square matrix that is equal to its conjugate
+  /// transpose (see [conjugateTranspose]). As a consequence, the elements on
+  /// its main diagonal are real.
+  ///
+  /// This is the complex counterpart of a real symmetric matrix, and it's not
+  /// the same as [isSymmetric], which doesn't conjugate the elements. For
+  /// example, `[[4, 1 + i], [1 - i, 3]]` is Hermitian but not symmetric, while
+  /// `[[4, 1 + i], [1 + i, 3]]` is symmetric but not Hermitian.
+  ///
+  /// The elements are compared exactly, without any tolerance. Non-square
+  /// matrices always return `false`.
+  bool isHermitian() {
+    if (!isSquareMatrix) {
+      return false;
+    }
+
+    final a = flattenData;
+    final n = rowCount;
+    for (var i = 0; i < n; ++i) {
+      for (var j = i; j < n; ++j) {
+        if (a[n * i + j] != a[n * j + i].conjugate()) {
+          return false;
+        }
+      }
+    }
+
+    return true;
   }
 
   @override
@@ -522,10 +572,46 @@ base class ComplexMatrix extends Matrix<Complex> {
     if (!isSquareMatrix) {
       throw _notSquareError;
     }
-    if (rowCount <= 2) {
-      return characteristicPolynomial().solutions();
+
+    // The eigendecomposition already scales and validates the elements
+    if (rowCount > 2) {
+      return EigendecompositionComplex(matrix: this).eigenvalues();
     }
-    return EigendecompositionComplex(matrix: this).eigenvalues();
+
+    final largest = flattenData.fold<double>(
+      0,
+      (current, value) =>
+          max(current, max(value.real.abs(), value.imaginary.abs())),
+    );
+
+    if (!largest.isFinite) {
+      throw const MatrixException(
+        'The eigenvalues cannot be computed on matrices with NaN or infinite '
+        'values.',
+      );
+    }
+
+    if (largest == 0) {
+      return List<Complex>.filled(rowCount, const Complex.zero());
+    }
+
+    // Scaling the elements so that the largest one is close to 1, otherwise
+    // products such as the determinant could overflow or underflow. Scaling by
+    // a power of 2 is exact, so it doesn't change the accuracy of the result.
+    final scale = AlgebraicUtils.powerOfTwo(largest);
+    final scaled = ComplexMatrix.fromFlattenedData(
+      rows: rowCount,
+      columns: columnCount,
+      data: flattenData
+          .map((value) => Complex(value.real / scale, value.imaginary / scale))
+          .toList(growable: false),
+    );
+
+    return scaled
+        .characteristicPolynomial()
+        .solutions()
+        .map((value) => Complex(value.real * scale, value.imaginary * scale))
+        .toList();
   }
 
   @override
@@ -611,20 +697,9 @@ base class ComplexMatrix extends Matrix<Complex> {
       }
     }
 
-    // The conjugate transpose of L
-    final conjugateTransposeL = List<Complex>.generate(
-      n * n,
-      (k) => L[n * (k % n) + k ~/ n].conjugate(),
-    );
+    final lower = ComplexMatrix.fromFlattenedData(rows: n, columns: n, data: L);
 
-    return [
-      ComplexMatrix.fromFlattenedData(rows: n, columns: n, data: L),
-      ComplexMatrix.fromFlattenedData(
-        rows: n,
-        columns: n,
-        data: conjugateTransposeL,
-      ),
-    ];
+    return [lower, lower.conjugateTranspose()];
   }
 
   @override

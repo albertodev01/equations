@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:equations/equations.dart';
 
 /// {@template algebraic_inequality_solver}
@@ -16,11 +18,12 @@ import 'package:equations/equations.dart';
 ///     both sides, so it disappears in step 4.
 ///  2. A boundary is a root when _P(x)_ is zero up to [precision], relative to
 ///     the size of the terms of _P(x)_.
-///  3. The sign of _P(x)_ is tested once inside each region. Roots that are
+///  3. The sign of _P(x)_ is found once inside each region. Roots that are
 ///     only separated by values of _P(x)_ that are zero up to floating point
 ///     rounding are merged into a single root.
 ///  4. Consecutive regions and boundaries where the inequality holds are
-///     joined, so the returned solutions never touch each other.
+///     joined, so two solutions can only share an endpoint that both of them
+///     exclude: for example, _(x - 1)^2 > 0_ gives _x < 1_ and _x > 1_.
 ///
 /// ## Example
 /// ```dart
@@ -71,12 +74,11 @@ final class AlgebraicInequalitySolver {
 
   /// Solves the inequality.
   ///
-  /// Returns the solutions sorted in ascending order. They never overlap or
-  /// touch each other. For `<=` and `>=` every solution includes its
-  /// endpoints, while for `<` and `>` it excludes them. A root where _P(x)_
-  /// touches zero without changing sign is returned as the degenerate interval
-  /// `[root, root]`. The list is empty when no real number satisfies the
-  /// inequality.
+  /// Returns the solutions sorted in ascending order, which never overlap. For
+  /// `<=` and `>=` every solution includes its endpoints, while for `<` and `>`
+  /// it excludes them. With `<=` and `>=`, a root is returned as the degenerate
+  /// interval `[root, root]` when the inequality doesn't hold on either side of
+  /// it. The list is empty when no real number satisfies the inequality.
   ///
   /// Throws an [AlgebraicException] if [polynomial] has complex coefficients
   /// or [precision] is not positive.
@@ -120,10 +122,23 @@ final class AlgebraicInequalitySolver {
         .toList(growable: false);
 
     // Step 3: the sign of P(x) inside each region. There is one region more
-    // than the number of boundaries.
-    final regionSigns = _testPoints(boundaries)
-        .map((x) => _sign(coefficients, x, roundingTolerance))
-        .toList(growable: false);
+    // than the number of boundaries. The two outer regions contain no roots and
+    // are unbounded, so their sign is the sign of the leading term.
+    final leading = coefficients.first;
+    final lastSign = leading > 0 ? 1 : (leading == 0 ? 0 : -1);
+    final firstSign = coefficients.length.isOdd ? lastSign : -lastSign;
+    final regionSigns = [
+      firstSign,
+      ...Iterable<int>.generate(
+        max(boundaries.length - 1, 0),
+        (i) => _sign(
+          coefficients,
+          (boundaries[i] + boundaries[i + 1]) / 2,
+          roundingTolerance,
+        ),
+      ),
+      if (boundaries.isNotEmpty) lastSign,
+    ];
     final mergedBoundaries = <double>[];
     final mergedBoundarySigns = <int>[];
     final mergedRegionSigns = <int>[regionSigns.first];
@@ -156,22 +171,6 @@ final class AlgebraicInequalitySolver {
     ).toList(growable: false);
 
     return _joinRuns(holds, mergedBoundaries);
-  }
-
-  /// One point inside each region delimited by [boundaries].
-  static Iterable<double> _testPoints(List<double> boundaries) {
-    if (boundaries.isEmpty) {
-      return const [0];
-    }
-
-    return [
-      boundaries.first - 1,
-      ...Iterable<double>.generate(
-        boundaries.length - 1,
-        (i) => (boundaries[i] + boundaries[i + 1]) / 2,
-      ),
-      boundaries.last + 1,
-    ];
   }
 
   /// The sign of P(x) (-1, 0 or 1), where P(x) is zero when

@@ -335,6 +335,19 @@ void main() {
         expect(solutions.first.imaginary, isZero);
         expect(solutions[1].imaginary, isZero);
       });
+
+      test('Roots whose products overflow or underflow', () {
+        for (final scale in [1e-200, 1e200]) {
+          expect(
+            Quadratic.realEquation(b: -3 * scale).solutions(),
+            equals([Complex.fromReal(3 * scale), const Complex.zero()]),
+          );
+          expect(
+            Quadratic.realEquation(b: 3 * scale).solutions(),
+            equals([const Complex.zero(), Complex.fromReal(-3 * scale)]),
+          );
+        }
+      });
     });
   });
 }

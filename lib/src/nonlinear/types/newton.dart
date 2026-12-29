@@ -15,7 +15,8 @@ import 'package:equations/src/nonlinear/utils/nonlinear_utils.dart';
 ///   and the behavior of the function and its derivative.
 ///
 ///   - The derivative `f'(x)` doesn't have to be given: it's approximated
-///   numerically with [evaluateDerivativeOn]. The method fails if:
+///   numerically with [evaluateDerivativeOn]. The [solve] method throws a
+///   [NonlinearException] if:
 ///     - The derivative evaluated at a certain value is 0, infinite or NaN
 ///     - The function evaluated at a certain value is infinite or NaN
 ///

@@ -3,7 +3,9 @@ import 'package:equations/equations.dart';
 /// {@template boole_rule}
 /// Boole's rule is a numerical integration technique that approximates the
 /// value of a definite integral using polynomials of degree 4, each of which
-/// spans four subintervals. Here are the requirements for this method:
+/// spans four subintervals. The method has an error of O(h^6) and it is exact
+/// for polynomials of degree 5 or less. Here are the requirements for this
+/// method:
 ///
 /// - [intervals] must be a positive multiple of 4, because each polynomial
 ///   spans four subintervals;

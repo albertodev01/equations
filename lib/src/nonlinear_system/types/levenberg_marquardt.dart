@@ -23,8 +23,12 @@ import 'package:equations/src/nonlinear_system/utils/nonlinear_system_utils.dart
 ///   - The method is not guaranteed to converge to a solution: it can reach a
 ///   point that is not a solution but where `||F||` cannot be reduced anymore
 ///   (a local minimum of `||F||`). This also happens when the system has no
-///   solution: the method then stops close to a point where `||F||` is
-///   minimum.
+///   solution but `||F||` has a minimum.
+///
+///   - The algorithm stops (and the result is marked as converged) when the
+///   Euclidean norm of `F` is smaller than or equal to [tolerance], or when
+///   both `d` and the direction of [NewtonSystem] at `x_n` have a Euclidean
+///   norm smaller than or equal to `tolerance * max(1, ||x||)`.
 ///
 /// The [solve] method throws a [NonlinearSystemException] if:
 ///   - the functions evaluated at the initial guess are NaN or infinite;

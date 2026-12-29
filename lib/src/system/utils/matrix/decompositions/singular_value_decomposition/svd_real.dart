@@ -8,9 +8,10 @@ import 'package:equations/src/utils/math_utils.dart';
 ///
 /// This class performs the SVD procedure on [RealMatrix] types.
 ///
-/// The implementation is optimized for real-valued matrices and uses real
-/// arithmetic throughout. The algorithm efficiently handles both square and
-/// rectangular matrices, with special optimizations for common cases.
+/// The implementation reduces the matrix to bidiagonal form with Householder
+/// reflections and then finds the singular values with the implicitly shifted
+/// QR algorithm. When there are more columns than rows, the decomposition is
+/// computed on the transpose.
 ///
 /// Example:
 /// ```dart

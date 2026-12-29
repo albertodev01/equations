@@ -65,20 +65,7 @@ final class GaussSeidelSolver extends SystemSolver {
   ///
   /// {@macro gauss_seidel_solver}
   ///
-  /// Parameters:
-  ///   - [matrix] is the matrix containing the equations;
-  ///   - [knownValues] is the vector with the known values;
-  ///   - [x0] is the initial guess (defaults to the zero vector);
-  ///   - [precision] determines how accurate the algorithm has to be (defaults
-  ///     to `1.0e-10`);
-  ///   - [maxSteps] is the maximum number of iterations (defaults to `1000`).
-  ///
-  /// Throws a [SystemSolverException] if:
-  ///   - The matrix is not square, or
-  ///   - The length of [knownValues] or [x0] doesn't match the matrix size, or
-  ///   - The matrix, [knownValues] or [x0] contain NaN or infinite values, or
-  ///   - The matrix has a zero on its main diagonal, or
-  ///   - [maxSteps] is smaller than 1.
+  /// {@macro iterative_solver_parameters}
   new({
     required super.matrix,
     required super.knownValues,
@@ -86,16 +73,19 @@ final class GaussSeidelSolver extends SystemSolver {
     super.precision,
     this.maxSteps = 1000,
   }) : x0 = x0 ?? List<double>.filled(knownValues.length, 0) {
-    validateIterativeSolver(matrix: matrix, x0: this.x0, maxSteps: maxSteps);
+    validateIterativeSolver(
+      matrix: matrix,
+      x0: this.x0,
+      maxSteps: maxSteps,
+      zero: 0,
+      isFinite: (value) => value.isFinite,
+    );
   }
 
-  /// The initial vector `x`, needed to start the algorithm.
+  /// {@macro iterative_solver_x0}
   final List<double> x0;
 
-  /// The maximum number of iterations to be made by the algorithm.
-  ///
-  /// If the algorithm doesn't converge within this number of iterations,
-  /// [solve] throws a [SystemSolverException].
+  /// {@macro iterative_solver_max_steps}
   final int maxSteps;
 
   @override
@@ -124,13 +114,20 @@ final class GaussSeidelSolver extends SystemSolver {
 
   // When 'w = 1', the SOR method simplifies to the Gauss-Seidel method.
   @override
-  List<double> solve() => sorIteration(
-    matrix: matrix,
-    knownValues: knownValues,
+  List<double> solve() => iterativeSolution(
     x0: x0,
-    w: 1,
+    step: sorStep(matrix, knownValues, 1),
     precision: precision,
     maxSteps: maxSteps,
     methodName: 'Gauss-Seidel method',
   );
+
+  /// {@macro iterative_solver_solve_with_steps}
+  ({List<List<double>> steps, bool converged}) solveWithSteps() =>
+      iterativeSteps(
+        x0: x0,
+        step: sorStep(matrix, knownValues, 1),
+        precision: precision,
+        maxSteps: maxSteps,
+      );
 }

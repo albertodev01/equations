@@ -8,21 +8,23 @@ import 'package:equations/src/nonlinear/utils/nonlinear_utils.dart';
 ///   root, similar to [Newton]'s method, making it one of the fastest
 ///   root-finding algorithms.
 ///
-///   - This method does **not** require the derivative _f'(x)_ of the function.
-///   Instead, it approximates the derivative using the formula:
-///   _g(x) = `f(x + f(x))/f(x) - 1_
+///   - This method does **not** require the derivative `f'(x)` of the function.
+///   Instead, it approximates the derivative using the formula
+///   `g(x) = f(x + f(x)) / f(x) - 1`, so each step evaluates the function
+///   twice.
 ///
 ///   - The method is extremely powerful but it's not guaranteed to converge to
 ///   a root of `f(x)`. Convergence depends on the choice of the initial guess
-///   and the behavior of the function. The method may fail if:
-///     - The initial guess `x0` is too far from the solution
-///     - The function value `f(x)` is very small, causing numerical instability
-///     - The approximated derivative `g(x)` becomes zero, infinite, or NaN
-///     - The function has multiple roots or oscillates
+///   and the behavior of the function. The method may not converge if the
+///   initial guess [x0] is too far from the solution, or if the function has
+///   multiple roots or oscillates.
+///
+///   - The [solve] method throws a [NonlinearException] if:
+///     - The approximated derivative `g(x)` is zero, infinite or NaN
+///     - The function evaluated at a certain value is infinite or NaN
 ///
 ///   - Steffensen's method uses the iterative formula:
 ///     `x_{n+1} = x_n - f(x_n) / g(x_n)`
-///     where `g(x_n) = f(x_n + f(x_n))/f(x_n) - 1` approximates the derivative.
 ///
 ///   - The algorithm stops when the size of the last step `|x_{n+1} - x_n|` is
 ///   smaller than [tolerance] or when `f(x_n)` is exactly zero.

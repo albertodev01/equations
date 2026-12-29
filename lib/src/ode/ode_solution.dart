@@ -10,11 +10,11 @@ import 'package:equations/equations.dart';
 ///    solution has been computed. The first one is [OdeSolver.start] and the
 ///    last one is [OdeSolver.end];
 ///  - [values] contains the solution at each time: `values[i]` has a value
-///    for each variable (in the same order of [OdeSolver.variables]) at
+///    for each variable (in the same order as [OdeSolver.variables]) at
 ///    `times[i]`, so it is a list with a single value when there is a single
 ///    equation. The first item is equal to [OdeSolver.initialValues];
 ///  - [derivatives] contains the derivative of each variable at each time,
-///    in the same order of [values];
+///    in the same order as [values];
 ///  - [evaluations] is the number of times the equations have been evaluated
 ///    (each evaluation computes all the equations at a single point), which
 ///    measures the cost of the algorithm.
@@ -43,7 +43,7 @@ final class OdeSolution {
   /// solution.
   ///
   /// Throws an [OdeException] if:
-  ///   - [times] contains less than two values, or
+  ///   - [times] contains fewer than two values, or
   ///   - [times] is not strictly increasing or strictly decreasing, or
   ///   - [values] or [derivatives] don't have a list for each time, or
   ///   - the lists in [values] and [derivatives] don't all have the same
@@ -107,7 +107,8 @@ final class OdeSolution {
   }
 
   /// The values of the independent variable at which the solution has been
-  /// computed, which are strictly increasing This list cannot be modified.
+  /// computed. They are strictly increasing, or strictly decreasing when the
+  /// equations are integrated backwards. This list cannot be modified.
   final List<double> times;
 
   /// The value of each variable at each time: `values[i]` contains the
