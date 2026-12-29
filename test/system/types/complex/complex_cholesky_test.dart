@@ -126,5 +126,78 @@ void main() {
         throwsSolverException('Hermitian'),
       );
     });
+
+    test('Solves diagonal systems', () {
+      final solver = ComplexCholeskySolver(
+        matrix: complexMatrixOf([
+          [c(4), c(0), c(0)],
+          [c(0), c(9), c(0)],
+          [c(0), c(0), c(0.25)],
+        ]),
+        knownValues: [c(8, 4), c(0, -9), c(1)],
+      );
+
+      expectComplexVectorClose(
+        solver.solve(),
+        [c(2, 1), c(0, -1), c(4)],
+        tolerance: 1e-14,
+      );
+    });
+
+    test('Throws with a positive diagonal if the matrix is indefinite', () {
+      // Only the leading 2x2 block is indefinite
+      final solver = ComplexCholeskySolver(
+        matrix: complexMatrixOf([
+          [c(1), c(1, 1), c(0)],
+          [c(1, -1), c(1), c(0)],
+          [c(0), c(0), c(5)],
+        ]),
+        knownValues: [c(1), c(1), c(1)],
+      );
+
+      expect(solver.solve, throwsSolverException());
+    });
+
+    test('Is backward stable with ill-conditioned matrices', () {
+      final phases = List<Complex>.generate(
+        6,
+        (k) => Complex(cos(k.toDouble()), sin(k.toDouble())),
+      );
+      final matrix = withPhases(hilbertMatrix(6), phases);
+      final solver = ComplexCholeskySolver(
+        matrix: matrix,
+        knownValues: multiplyComplex(matrix, phases),
+      );
+
+      final solution = solver.solve();
+      expectSmallComplexResidual(solver, solution);
+      expectComplexVectorClose(solution, phases, tolerance: 1e-6);
+    });
+
+    test('Solves the normal equations of a non-Hermitian system', () {
+      // If Ax = b, then (A^H A)x = A^H b and A^H A is Hermitian
+      final random = Random(25);
+
+      for (var n = 1; n <= 6; ++n) {
+        final matrix = withDominantDiagonal(
+          randomComplexMatrix(n, random),
+          random,
+          phase: () => 2 * pi * random.nextDouble(),
+        );
+        final adjoint = matrix.conjugateTranspose();
+        final knownValues = randomComplexVector(n, random);
+
+        expectComplexVectorClose(
+          ComplexCholeskySolver(
+            matrix: adjoint * matrix,
+            knownValues: multiplyComplex(adjoint, knownValues),
+          ).solve(),
+          ComplexGaussianElimination(
+            matrix: matrix,
+            knownValues: knownValues,
+          ).solve(),
+        );
+      }
+    });
   });
 }

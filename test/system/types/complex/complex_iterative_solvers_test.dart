@@ -151,6 +151,47 @@ void main() {
         );
       });
 
+      test('Converges when the solution has large components', () {
+        // Rounding alone changes these components by more than the precision,
+        // so the tolerance must be relative to their modulus
+        final large = [c(0, 3_000_000_000_000), c(-1_000_000_000_000), c(5)];
+
+        expectComplexVectorClose(
+          build(dominant, multiplyComplex(dominant, large)).$1.solve(),
+          large,
+        );
+      });
+
+      test('Converges for weakly dominant irreducible matrices', () {
+        final phases = powersOfI(5);
+        final matrix = withPhases(poissonMatrix(5), phases);
+        final x = [c(1, 1), c(2), c(0, 3), c(-4), c(5, -5)];
+
+        expect(ComplexSystemSolver.isDiagonallyDominant(matrix), isTrue);
+        expectComplexVectorClose(
+          build(matrix, multiplyComplex(matrix, x)).$1.solve(),
+          x,
+        );
+      });
+
+      test('Starting from the solution, a single step is enough', () {
+        final solver = build(
+          dominant,
+          knownValues,
+          x0: solution,
+          maxSteps: 1,
+        ).$1;
+
+        expectComplexVectorClose(solver.solve(), solution, tolerance: 1e-14);
+      });
+
+      test("The result doesn't share memory with x0", () {
+        final x0 = List<Complex>.of(solution);
+
+        build(dominant, knownValues, x0: x0).$1.solve()[0] = c(100);
+        expect(x0, orderedEquals(solution));
+      });
+
       group('solveWithSteps', () {
         test('The last step is the solution', () {
           final (solver, solveWithSteps) = build(dominant, knownValues);
@@ -220,6 +261,118 @@ void main() {
         final solver = ComplexSORSolver(matrix: matrix, knownValues: b, w: w);
         expectComplexVectorClose(solver.solve(), solution);
       }
+    });
+  });
+
+  group('Convergence', () {
+    // The Jacobi iteration matrix of this system is nilpotent, so its spectral
+    // radius is 0, while the one of Gauss-Seidel is 2.
+    final jacobiOnly = withPhases(
+      matrixOf([
+        [1, 2, -2],
+        [1, 1, 1],
+        [2, 2, 1],
+      ]),
+      powersOfI(3),
+    );
+    final x = powersOfI(3);
+    final b = multiplyComplex(jacobiOnly, x);
+
+    test('Jacobi converges where Gauss-Seidel diverges', () {
+      expectComplexVectorClose(
+        ComplexJacobiSolver(matrix: jacobiOnly, knownValues: b).solve(),
+        x,
+        tolerance: 1e-14,
+      );
+      expect(
+        ComplexGaussSeidelSolver(matrix: jacobiOnly, knownValues: b).solve,
+        throwsSolverException('Gauss-Seidel'),
+      );
+    });
+
+    test('The first steps of each method', () {
+      final matrix = complexMatrixOf([
+        [c(0, 2), c(2)],
+        [c(1), c(4)],
+      ]);
+      final knownValues = [c(0, 4), c(8)];
+
+      // Jacobi only uses the values of the previous step
+      expect(
+        ComplexJacobiSolver(
+          matrix: matrix,
+          knownValues: knownValues,
+          maxSteps: 2,
+        ).solveWithSteps().steps,
+        equals([
+          [c(2), c(2)],
+          [c(2, 2), c(1.5)],
+        ]),
+      );
+      // Gauss-Seidel also uses the ones already computed in the same step
+      expect(
+        ComplexGaussSeidelSolver(
+          matrix: matrix,
+          knownValues: knownValues,
+          maxSteps: 2,
+        ).solveWithSteps().steps,
+        equals([
+          [c(2), c(1.5)],
+          [c(2, 1.5), c(1.5, -0.375)],
+        ]),
+      );
+      // SOR moves by w times the change of Gauss-Seidel
+      expect(
+        ComplexSORSolver(
+          matrix: matrix,
+          knownValues: knownValues,
+          w: 0.5,
+          maxSteps: 1,
+        ).solveWithSteps().steps,
+        equals([
+          [c(1), c(0.875)],
+        ]),
+      );
+    });
+
+    test('Counts the steps correctly', () {
+      // The first step finds the solution and the second one confirms it
+      ComplexJacobiSolver build(int maxSteps) => ComplexJacobiSolver(
+        matrix: complexMatrixOf([
+          [c(0, 1), c(0)],
+          [c(0), c(0, 2)],
+        ]),
+        knownValues: [c(3), c(0, -4)],
+        maxSteps: maxSteps,
+      );
+
+      expect(build(1).solve, throwsSolverException('within 1 steps'));
+      expect(build(2).solve(), orderedEquals([c(0, -3), c(-2)]));
+    });
+
+    test('The optimal w is faster than Gauss-Seidel', () {
+      // The phases don't change the optimal relaxation factor of the 1D
+      // Poisson matrix, which is 2 / (1 + sin(pi / (n + 1)))
+      const n = 20;
+      final matrix = withPhases(poissonMatrix(n), powersOfI(n));
+      final knownValues = powersOfI(n);
+
+      expect(
+        ComplexGaussSeidelSolver(
+          matrix: matrix,
+          knownValues: knownValues,
+          maxSteps: 100,
+        ).solve,
+        throwsSolverException('Gauss-Seidel'),
+      );
+
+      final solver = ComplexSORSolver(
+        matrix: matrix,
+        knownValues: knownValues,
+        w: 2 / (1 + sin(pi / (n + 1))),
+        maxSteps: 100,
+      );
+      expectSmallComplexResidual(solver, solver.solve(), tolerance: 1e-9);
     });
   });
 

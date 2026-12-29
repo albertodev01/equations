@@ -163,6 +163,52 @@ ComplexMatrix randomHpdMatrix(int n, Random random) {
   );
 }
 
+/// Multiplies each element `(i, j)` of [matrix] by `phases[i]` and by the
+/// conjugate of `phases[j]`, where the [phases] have a modulus of 1.
+///
+/// This is the similarity `D A D^-1`, where `D` is the unitary diagonal matrix
+/// of the [phases]. The eigenvalues, the condition number and the convergence
+/// of the iterative methods are the same as [matrix], but the elements are
+/// complex. If `Ax = b`, the new system has solution `Dx` and known values
+/// `Db`.
+ComplexMatrix withPhases(RealMatrix matrix, List<Complex> phases) {
+  final n = matrix.rowCount;
+
+  return ComplexMatrix.fromFlattenedData(
+    rows: n,
+    columns: n,
+    data: List<Complex>.generate(n * n, (k) {
+      final i = k ~/ n;
+      final j = k % n;
+
+      return Complex.fromReal(matrix(i, j)) * phases[i] * phases[j].conjugate();
+    }),
+  );
+}
+
+/// The first [n] powers of `i`. Products with these numbers are exact.
+List<Complex> powersOfI(int n) =>
+    List<Complex>.generate(n, (k) => [c(1), c(0, 1), c(-1), c(0, -1)][k % 4]);
+
+/// The `n x n` matrix of the discrete Fourier transform. Its inverse is the
+/// conjugate transpose divided by [n].
+ComplexMatrix fourierMatrix(int n) => ComplexMatrix.fromFlattenedData(
+  rows: n,
+  columns: n,
+  data: List<Complex>.generate(n * n, (k) {
+    final angle = -2 * pi * ((k ~/ n) * (k % n) % n) / n;
+    return Complex(cos(angle), sin(angle));
+  }),
+);
+
+/// Multiplies every element of [matrix] by [factor].
+ComplexMatrix scaleComplex(ComplexMatrix matrix, Complex factor) =>
+    ComplexMatrix.fromFlattenedData(
+      rows: matrix.rowCount,
+      columns: matrix.columnCount,
+      data: matrix.flattenData.map((value) => value * factor).toList(),
+    );
+
 /// A random vector of length [n] whose elements have both parts in `[-10, 10]`.
 List<Complex> randomComplexVector(int n, Random random) =>
     List<Complex>.generate(
@@ -234,4 +280,21 @@ void expectComplexVectorClose(
       reason: 'Element $i: expected ${expected[i]}, got ${actual[i]}',
     );
   }
+}
+
+/// The complex version of [expectSmallResidual].
+void expectSmallComplexResidual(
+  ComplexSystemSolver solver,
+  List<Complex> solution, {
+  double tolerance = 1.0e-12,
+}) {
+  final scale =
+      solver.size *
+      maxAbs(solver.matrix.flattenData.map((v) => v.abs())) *
+      max(1, maxAbs(solution.map((v) => v.abs())));
+
+  expect(
+    solver.computeResidualNorm(solution),
+    lessThanOrEqualTo(tolerance * scale),
+  );
 }

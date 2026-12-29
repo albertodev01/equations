@@ -58,5 +58,48 @@ void main() {
         throwsSolverException('singular'),
       );
     });
+
+    test('Computes the inverse, one column at a time', () {
+      final matrix = randomComplexMatrix(5, Random(26));
+      final identity = ComplexMatrix(rows: 5, columns: 5, identity: true);
+      final inverse = matrix.inverse();
+      final solver = ComplexLUSolver(
+        matrix: matrix,
+        knownValues: List<Complex>.filled(5, c(1)),
+      );
+
+      for (var j = 0; j < 5; ++j) {
+        expectComplexVectorClose(
+          solver.solveFor([for (var i = 0; i < 5; ++i) identity(i, j)]),
+          [for (var i = 0; i < 5; ++i) inverse(i, j)],
+          tolerance: 1e-11,
+        );
+      }
+    });
+
+    test('Works before solve and does not change the inputs', () {
+      final knownValues = [c(1, 1), c(0, 2)];
+      final other = [c(0, 4), c(6)];
+      final solver = ComplexLUSolver(
+        matrix: complexMatrixOf([
+          [c(0), c(0, 2)],
+          [c(1, 1), c(0)],
+        ]),
+        knownValues: knownValues,
+      );
+
+      expectComplexVectorClose(
+        solver.solveFor(other),
+        [c(3, -3), c(2)],
+        tolerance: 1e-14,
+      );
+      expectComplexVectorClose(
+        solver.solve(),
+        [c(1, 1), c(0.5, -0.5)],
+        tolerance: 1e-14,
+      );
+      expect(other, orderedEquals([c(0, 4), c(6)]));
+      expect(solver.knownValues, orderedEquals([c(1, 1), c(0, 2)]));
+    });
   });
 }
