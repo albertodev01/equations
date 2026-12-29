@@ -65,16 +65,33 @@ final class Chords extends NonLinear {
 
   @override
   ({List<double> guesses, double convergence, double efficiency}) solve() {
+    final search = _findRoot();
+    return NonLinearUtils.resultOf(this, search.guesses);
+  }
+
+  @override
+  ({
+    List<double> guesses,
+    double convergence,
+    double efficiency,
+    bool converged,
+    double residual,
+  })
+  solveWithStatus() => NonLinearUtils.statusOf(this, _findRoot());
+
+  /// Runs the algorithm. The function is shared by [solve] and
+  /// [solveWithStatus].
+  RootSearch _findRoot() {
     final fa = evaluateOn(a);
     final fb = evaluateOn(b);
     NonLinearUtils.checkBracket(a, fa, b, fb);
 
     // One of the endpoints is already a root
     if (fa == 0) {
-      return NonLinearUtils.resultOf(this, [a]);
+      return (guesses: [a], converged: true);
     }
     if (fb == 0) {
-      return NonLinearUtils.resultOf(this, [b]);
+      return (guesses: [b], converged: true);
     }
 
     // The first guess is where the chord through (a, f(a)) and (b, f(b))
@@ -97,6 +114,6 @@ final class Chords extends NonLinear {
       guesses.add(x);
     }
 
-    return NonLinearUtils.resultOf(this, guesses);
+    return (guesses: guesses, converged: fx == 0 || fx.abs() < tolerance);
   }
 }

@@ -23,8 +23,7 @@ import 'package:equations/src/nonlinear/utils/nonlinear_utils.dart';
 ///   [tolerance]. Each step halves the width, so it takes about
 ///   `log2(|b - a| / tolerance)` steps (for example, 34 steps for an interval
 ///   of width 1 and the default tolerance). If the initial interval is already
-///   smaller than [tolerance], no steps are made and the list of guesses is
-///   empty.
+///   smaller than [tolerance], the only guess is its midpoint.
 /// {@endtemplate}
 final class Bisection extends NonLinear {
   /// {@macro bisection}
@@ -65,6 +64,23 @@ final class Bisection extends NonLinear {
 
   @override
   ({List<double> guesses, double convergence, double efficiency}) solve() {
+    final search = _findRoot();
+    return NonLinearUtils.resultOf(this, search.guesses);
+  }
+
+  @override
+  ({
+    List<double> guesses,
+    double convergence,
+    double efficiency,
+    bool converged,
+    double residual,
+  })
+  solveWithStatus() => NonLinearUtils.statusOf(this, _findRoot());
+
+  /// Runs the algorithm. The function is shared by [solve] and
+  /// [solveWithStatus].
+  RootSearch _findRoot() {
     final evalA = evaluateOn(a);
     final evalB = evaluateOn(b);
 
@@ -72,13 +88,14 @@ final class Bisection extends NonLinear {
 
     // One of the endpoints is already a root
     if (evalA == 0) {
-      return NonLinearUtils.resultOf(this, [a]);
+      return (guesses: [a], converged: true);
     }
     if (evalB == 0) {
-      return NonLinearUtils.resultOf(this, [b]);
+      return (guesses: [b], converged: true);
     }
 
     final guesses = <double>[];
+    var isExact = false;
     var n = 1;
     var pA = a;
     var pB = b;
@@ -99,6 +116,7 @@ final class Bisection extends NonLinear {
 
       // If we've found the exact root, we're done
       if (fx == 0) {
+        isExact = true;
         break;
       }
 
@@ -115,6 +133,15 @@ final class Bisection extends NonLinear {
       ++n;
     }
 
-    return NonLinearUtils.resultOf(this, guesses);
+    // No steps were made because the interval was already smaller than the
+    // tolerance
+    if (guesses.isEmpty) {
+      guesses.add((pA + pB) / 2);
+    }
+
+    return (
+      guesses: guesses,
+      converged: isExact || NonLinearUtils.isNarrow(pA, pB, tolerance),
+    );
   }
 }

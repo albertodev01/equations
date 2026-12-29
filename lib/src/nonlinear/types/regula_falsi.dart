@@ -71,6 +71,23 @@ final class RegulaFalsi extends NonLinear {
 
   @override
   ({List<double> guesses, double convergence, double efficiency}) solve() {
+    final search = _findRoot();
+    return NonLinearUtils.resultOf(this, search.guesses);
+  }
+
+  @override
+  ({
+    List<double> guesses,
+    double convergence,
+    double efficiency,
+    bool converged,
+    double residual,
+  })
+  solveWithStatus() => NonLinearUtils.statusOf(this, _findRoot());
+
+  /// Runs the algorithm. The function is shared by [solve] and
+  /// [solveWithStatus].
+  RootSearch _findRoot() {
     final evalA = evaluateOn(a);
     final evalB = evaluateOn(b);
 
@@ -78,13 +95,14 @@ final class RegulaFalsi extends NonLinear {
 
     // One of the endpoints is already a root
     if (evalA == 0) {
-      return NonLinearUtils.resultOf(this, [a]);
+      return (guesses: [a], converged: true);
     }
     if (evalB == 0) {
-      return NonLinearUtils.resultOf(this, [b]);
+      return (guesses: [b], converged: true);
     }
 
     final guesses = <double>[];
+    var converged = false;
     var n = 1;
     var intervalA = a;
     var intervalB = b;
@@ -103,6 +121,7 @@ final class RegulaFalsi extends NonLinear {
 
       // The exact root has been found
       if (fc == 0) {
+        converged = true;
         break;
       }
 
@@ -125,12 +144,13 @@ final class RegulaFalsi extends NonLinear {
       }
 
       if (NonLinearUtils.isNarrow(intervalA, intervalB, tolerance)) {
+        converged = true;
         break;
       }
 
       ++n;
     }
 
-    return NonLinearUtils.resultOf(this, guesses);
+    return (guesses: guesses, converged: converged);
   }
 }

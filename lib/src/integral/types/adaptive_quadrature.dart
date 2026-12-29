@@ -42,6 +42,11 @@ import 'package:equations/equations.dart';
 /// then (for example, near a singularity such as `1/x` around `0`), or if the
 /// function isn't finite somewhere in the interval, [integrate] throws a
 /// [NumericalIntegrationException].
+///
+/// The number of function evaluations depends on the function, and it can be
+/// very large when the function oscillates quickly or isn't smooth. Use
+/// [maxEvaluations] to limit it, for example when the function is written by a
+/// user.
 /// {@endtemplate}
 final class AdaptiveQuadrature extends NumericalIntegration {
   /// {@macro adaptive_quadrature}
@@ -49,7 +54,15 @@ final class AdaptiveQuadrature extends NumericalIntegration {
     required super.function,
     required super.lowerBound,
     required super.upperBound,
+    this.maxEvaluations,
   });
+
+  /// The maximum number of times that [integrate] can evaluate the function. If
+  /// more evaluations are needed, it throws a [NumericalIntegrationException].
+  ///
+  /// The algorithm always needs at least 25 evaluations, unless the bounds are
+  /// equal. When this is `null`, which is the default value, there is no limit.
+  final int? maxEvaluations;
 
   /// The maximum number of times each initial subinterval can be split in
   /// half. After 50 splits, a subinterval is less than `10^-15` times as wide
@@ -75,10 +88,27 @@ final class AdaptiveQuadrature extends NumericalIntegration {
     0.854101966249685,
   ];
 
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) {
+      return true;
+    }
+
+    if (other is AdaptiveQuadrature) {
+      return super == other && maxEvaluations == other.maxEvaluations;
+    } else {
+      return false;
+    }
+  }
+
+  @override
+  int get hashCode => Object.hash(super.hashCode, maxEvaluations);
+
   /// Uses the "adaptive quadrature" algorithm to evaluate the integral between
   /// [a] and [b], where [fa], [fb] and [fc] are the values of the function at
   /// [a], [b] and at the midpoint of `[a, b]`.
   double _adaptive({
+    required double Function(double x) evaluate,
     required double a,
     required double b,
     required double fa,
@@ -91,8 +121,8 @@ final class AdaptiveQuadrature extends NumericalIntegration {
   }) {
     final h = b - a;
     final c = (a + b) / 2.0;
-    final fd = evaluateFunction((a + c) / 2.0);
-    final fe = evaluateFunction((b + c) / 2.0);
+    final fd = evaluate((a + c) / 2.0);
+    final fe = evaluate((b + c) / 2.0);
 
     final q1 = h / 6 * (fa + 4 * fc + fb);
     final q2 = h / 12 * (fa + 4 * fd + 2 * fc + 4 * fe + fb);
@@ -124,6 +154,7 @@ final class AdaptiveQuadrature extends NumericalIntegration {
         : minimumTolerance;
 
     final first = _adaptive(
+      evaluate: evaluate,
       a: a,
       b: c,
       fa: fa,
@@ -135,6 +166,7 @@ final class AdaptiveQuadrature extends NumericalIntegration {
       guesses: guesses,
     );
     final second = _adaptive(
+      evaluate: evaluate,
       a: c,
       b: b,
       fa: fc,
@@ -173,12 +205,26 @@ final class AdaptiveQuadrature extends NumericalIntegration {
       return (guesses: <double>[], result: 0.0);
     }
 
+    var evaluations = 0;
+
+    // Evaluates the function, unless there have been too many evaluations
+    double evaluate(double x) {
+      if (maxEvaluations case final limit? when evaluations >= limit) {
+        throw NumericalIntegrationException(
+          'The algorithm did not converge within $limit function evaluations.',
+        );
+      }
+
+      ++evaluations;
+      return evaluateFunction(x);
+    }
+
     final points = [
       lowerBound,
       ..._initialPartition.map((t) => lowerBound + t * width),
       upperBound,
     ];
-    final values = points.map(evaluateFunction).toList(growable: false);
+    final values = points.map(evaluate).toList(growable: false);
 
     // A rough estimate of the integral of |f(x)|, using the trapezoidal rule on
     // the initial subintervals. The tolerance is relative to this value.
@@ -207,11 +253,12 @@ final class AdaptiveQuadrature extends NumericalIntegration {
       final b = points[i + 1];
 
       result += _adaptive(
+        evaluate: evaluate,
         a: a,
         b: b,
         fa: values[i],
         fb: values[i + 1],
-        fc: evaluateFunction((a + b) / 2.0),
+        fc: evaluate((a + b) / 2.0),
         tolerance: tolerance * ((b - a) / width).abs(),
         minimumTolerance: minimumTolerance,
         depth: 0,

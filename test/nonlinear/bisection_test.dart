@@ -70,6 +70,18 @@ void main() {
       );
     });
 
+    test('Returns the midpoint when the interval is already small', () {
+      const bisection = Bisection(function: 'x-2', a: 1.5, b: 3, tolerance: 2);
+      expect(bisection.solve().guesses, orderedEquals([2.25]));
+
+      const tiny = Bisection(function: 'x-2', a: 2 - 1e-11, b: 2 + 2e-11);
+      expect(
+        tiny.solve().guesses.single,
+        const MoreOrLessEquals(2, precision: 1.0e-10),
+      );
+      expect(tiny.solveWithStatus().converged, isTrue);
+    });
+
     test('Throws when root is not bracketed', () {
       const bisection = Bisection(function: 'x^2 - 9', a: -120, b: -122);
       expect(bisection.solve, throwsA(isA<NonlinearException>()));

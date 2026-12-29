@@ -63,10 +63,28 @@ final class Steffensen extends NonLinear {
 
   @override
   ({List<double> guesses, double convergence, double efficiency}) solve() {
+    final search = _findRoot();
+    return NonLinearUtils.resultOf(this, search.guesses);
+  }
+
+  @override
+  ({
+    List<double> guesses,
+    double convergence,
+    double efficiency,
+    bool converged,
+    double residual,
+  })
+  solveWithStatus() => NonLinearUtils.statusOf(this, _findRoot());
+
+  /// Runs the algorithm. The function is shared by [solve] and
+  /// [solveWithStatus].
+  RootSearch _findRoot() {
     var diff = tolerance + 1;
     var n = 1;
     var x = x0;
     final guesses = <double>[];
+    var converged = false;
 
     while ((diff >= tolerance) && (n <= maxSteps)) {
       final fx = evaluateOn(x);
@@ -78,6 +96,7 @@ final class Steffensen extends NonLinear {
         if (guesses.isEmpty) {
           guesses.add(x);
         }
+        converged = true;
         break;
       }
 
@@ -92,13 +111,15 @@ final class Steffensen extends NonLinear {
       }
 
       final delta = fx / gx;
+      final previous = x;
       x -= delta;
       guesses.add(x);
+      converged = NonLinearUtils.isNarrow(previous, x, tolerance);
 
       diff = delta.abs();
       ++n;
     }
 
-    return NonLinearUtils.resultOf(this, guesses);
+    return (guesses: guesses, converged: converged);
   }
 }
