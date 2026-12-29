@@ -20,7 +20,8 @@ import 'package:equations/equations.dart';
 ///     only separated by values of _P(x)_ that are zero up to floating point
 ///     rounding are merged into a single root.
 ///  4. Consecutive regions and boundaries where the inequality holds are
-///     joined, so the returned solutions never touch each other.
+///     joined, so two solutions can only share an endpoint that both of them
+///     exclude: for example, _(x - 1)^2 > 0_ gives _x < 1_ and _x > 1_.
 ///
 /// ## Example
 /// ```dart
@@ -71,12 +72,11 @@ final class AlgebraicInequalitySolver {
 
   /// Solves the inequality.
   ///
-  /// Returns the solutions sorted in ascending order. They never overlap or
-  /// touch each other. For `<=` and `>=` every solution includes its
-  /// endpoints, while for `<` and `>` it excludes them. A root where _P(x)_
-  /// touches zero without changing sign is returned as the degenerate interval
-  /// `[root, root]`. The list is empty when no real number satisfies the
-  /// inequality.
+  /// Returns the solutions sorted in ascending order, which never overlap. For
+  /// `<=` and `>=` every solution includes its endpoints, while for `<` and `>`
+  /// it excludes them. With `<=` and `>=`, a root is returned as the degenerate
+  /// interval `[root, root]` when the inequality doesn't hold on either side of
+  /// it. The list is empty when no real number satisfies the inequality.
   ///
   /// Throws an [AlgebraicException] if [polynomial] has complex coefficients
   /// or [precision] is not positive.

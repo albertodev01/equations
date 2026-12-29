@@ -187,11 +187,10 @@ sealed class Algebraic {
   String toString() => _convertToString();
 
   /// Returns a string representation of the polynomial where the coefficients
-  /// are converted into their fractional representation.
+  /// are converted into fractions, which are approximated when needed.
   ///
   /// This method provides a more readable representation of polynomials with
-  /// rational coefficients by converting decimal values to fractions where
-  /// possible.
+  /// rational coefficients.
   String toStringWithFractions() => _convertToString(asFraction: true);
 
   /// Represents the equation as a string. If [asFraction] is `true` then
@@ -353,7 +352,7 @@ sealed class Algebraic {
 
   /// Determines whether the polynomial is real or not.
   ///
-  /// If at least one coefficient is complex, then the polynomial is complex.
+  /// A polynomial is real when the imaginary part of every coefficient is zero.
   bool get isRealEquation => coefficients.every((c) => c.imaginary == 0);
 
   /// Returns the coefficient of the polynomial at the given [index] position.
@@ -546,8 +545,8 @@ sealed class Algebraic {
   /// If the polynomial is a [Constant], it has no roots and a list containing
   /// only this polynomial is returned.
   ///
-  /// For polynomials of degree 5 or higher, the roots are computed with a
-  /// numerical method, so the linear factors are approximations.
+  /// For polynomials of degree 5 or higher, the roots are computed with an
+  /// iterative method, so the linear factors are approximations.
   List<Algebraic> factor() {
     final roots = solutions();
 
@@ -615,11 +614,16 @@ sealed class Algebraic {
   Complex discriminant();
 
   /// Finds the roots (the solutions) of the associated _P(x) = 0_ equation.
+  ///
+  /// A polynomial of degree `n` always has `n` complex roots, and a root with
+  /// multiplicity `k` appears `k` times in the list. The list is empty when the
+  /// polynomial is a [Constant].
   List<Complex> solutions();
 
   /// The derivative of the polynomial.
   Algebraic derivative();
 
-  /// The degree of the polynomial.
+  /// The degree of the polynomial, which is the highest power of the variable.
+  /// The degree of the zero polynomial is [double.negativeInfinity].
   num get degree;
 }

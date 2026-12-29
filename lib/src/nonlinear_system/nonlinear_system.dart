@@ -47,7 +47,7 @@ typedef NonLinearSystemResult = ({
 /// );
 ///
 /// final (:solution, :converged, residual: _, guesses: _) = system.solve();
-/// print(solution); // [1.4142135623730951, 1.4142135623730951]
+/// print(solution); // About [1.4142, 1.4142], which is [sqrt(2), sqrt(2)]
 /// ```
 ///
 /// The functions are parsed by [MultiExpressionParser], so they use its syntax
@@ -140,7 +140,7 @@ abstract base class NonLinearSystem {
   /// The functions `F` such that `F(x) = 0`. This list cannot be modified.
   final List<String> functions;
 
-  /// The initial guess, with a value for each variable in the same order of
+  /// The initial guess, with a value for each variable in the same order as
   /// [variables]. This list cannot be modified.
   final List<double> initialGuess;
 
@@ -154,7 +154,7 @@ abstract base class NonLinearSystem {
   /// The parser of the [functions].
   final MultiExpressionParser _parser;
 
-  /// The names of the variables, in the same order of the values in
+  /// The names of the variables, in the same order as the values in
   /// [initialGuess] and in the solution. This list cannot be modified.
   List<String> get variables => _parser.variables;
 
@@ -189,7 +189,7 @@ abstract base class NonLinearSystem {
   String toString() => 'F(${variables.join(', ')}) = [${functions.join(', ')}]';
 
   /// Evaluates the functions at the given [point], which contains a value for
-  /// each variable in the same order of [variables]. The i-th value of the
+  /// each variable in the same order as [variables]. The i-th value of the
   /// returned list is the value of the i-th function.
   ///
   /// Throws an [ExpressionParserException] if the length of [point] is
@@ -201,12 +201,12 @@ abstract base class NonLinearSystem {
   }
 
   /// Evaluates the Jacobian matrix of the functions at the given [point],
-  /// which contains a value for each variable in the same order of
+  /// which contains a value for each variable in the same order as
   /// [variables]. The entry `(i, j)` of the matrix is the partial derivative
   /// of the i-th function with respect to the j-th variable.
   ///
   /// The partial derivatives are approximated with the central difference
-  /// formula, using the same step size of [NonLinear.evaluateDerivativeOn].
+  /// formula, using the same step size as [NonLinear.evaluateDerivativeOn].
   /// The matrix contains NaN or infinite values if the functions can't be
   /// evaluated near [point].
   ///
@@ -219,5 +219,10 @@ abstract base class NonLinearSystem {
 
   /// Solves the system starting from [initialGuess] and returns a
   /// [NonLinearSystemResult].
+  ///
+  /// When the algorithm reaches [maxSteps], no exception is thrown and the
+  /// `converged` field of the result is `false`. The cases in which a
+  /// [NonlinearSystemException] is thrown depend on the algorithm, so check the
+  /// documentation of each subclass.
   NonLinearSystemResult solve();
 }

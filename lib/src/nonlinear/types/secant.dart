@@ -7,21 +7,25 @@ import 'package:equations/src/nonlinear/utils/nonlinear_utils.dart';
 /// derivatives.
 ///
 ///   - The method has superlinear convergence rate (approximately 1.618, the
-///   golden ratio) when it converges, making it faster than linear methods like
-///   bisection but slower than quadratic methods like Newton's method.
+///     golden ratio) when it converges to a simple root, making it faster than
+///     linear methods like bisection but slower than quadratic methods like
+///     Newton's method.
 ///
 ///   - Unlike [Newton]'s method, the secant method does **not** require the
-///   derivative `f'(x)` of the function, making it useful when derivatives are
-///   difficult or expensive to compute.
+///     derivative `f'(x)` of the function, making it useful when derivatives
+///     are difficult or expensive to compute.
 ///
 ///   - The method is not guaranteed to converge to a root of `f(x)`. The secant
-///   method does not require the root to remain bracketed (unlike bisection or
-///   regula falsi), so convergence depends on the choice of initial guesses and
-///   the behavior of the function. The method may fail if:
-///     - The two initial guesses `a` and `b` are too far from the solution
-///     - The function has multiple roots or oscillates
-///     - The denominator `f(b) - f(a)` becomes zero, causing division by zero
-///     - The function values become infinite or NaN
+///     method does not require the root to remain bracketed (unlike bisection
+///     or regula falsi), so convergence depends on the choice of initial
+///     guesses and the behavior of the function. The method may not converge
+///     if the two initial guesses [a] and [b] are too far from the solution, or
+///     if the function has multiple roots or oscillates.
+///
+///   - The [solve] method throws a [NonlinearException] if:
+///     - The two initial guesses [a] and [b] are equal
+///     - The denominator `f(x_n) - f(x_{n-1})` is zero or not finite
+///     - The function evaluated at a certain value is infinite or NaN
 ///
 ///   - The secant method uses the iterative formula:
 ///     `x_{n+1} = x_n - f(x_n) * (x_n - x_{n-1}) / (f(x_n) - f(x_{n-1}))`

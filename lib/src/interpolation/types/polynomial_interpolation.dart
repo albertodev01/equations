@@ -4,8 +4,8 @@ import 'package:equations/equations.dart';
 
 /// {@template polynomial_interpolation}
 /// Polynomial interpolation using **Lagrange's interpolation formula** to find
-/// the unique polynomial of degree `n-1` that passes through `n` given data
-/// points.
+/// the unique polynomial of degree at most `n-1` that passes through `n` given
+/// data points.
 ///
 /// The [compute] method uses the barycentric form of Lagrange's formula, which
 /// evaluates the interpolating polynomial directly without solving a system
@@ -31,7 +31,7 @@ import 'package:equations/equations.dart';
 /// ## When to Use
 ///
 /// - Small datasets (typically < 10-15 nodes)
-/// - When you need the exact polynomial expression
+/// - When you need the expression of the polynomial (see [buildPolynomial])
 /// - When nodes are not equally spaced
 /// - When you need to evaluate at many different points (the polynomial can be
 ///   built once with [buildPolynomial] and reused)
@@ -127,7 +127,8 @@ base class PolynomialInterpolation extends Interpolation {
   }
 
   /// Computes the interpolation polynomial and returns it as an [Algebraic]
-  /// object.
+  /// object. Its degree is lower than `n-1` when the nodes lie on a polynomial
+  /// of lower degree.
   ///
   /// The polynomial is built in two steps, both costing `O(n^2)` operations
   /// and `O(n)` memory, where `n` is the number of nodes:

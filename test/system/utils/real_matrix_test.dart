@@ -2618,6 +2618,46 @@ void main() {
         }
       });
 
+      test('Eigenvalues reject NaN and infinite values', () {
+        const invalid = [
+          double.nan,
+          double.infinity,
+          double.negativeInfinity,
+        ];
+
+        for (var n = 1; n <= 3; n++) {
+          for (final value in invalid) {
+            for (var k = 0; k < n * n; k++) {
+              for (final other in [0.0, 1.0]) {
+                final matrix = RealMatrix.fromFlattenedData(
+                  rows: n,
+                  columns: n,
+                  data: List<double>.generate(
+                    n * n,
+                    (i) => i == k ? value : other,
+                  ),
+                );
+
+                expect(matrix.eigenvalues, throwsA(isA<MatrixException>()));
+              }
+            }
+          }
+        }
+      });
+
+      test('Eigenvalues of a 2x2 matrix whose determinant overflows', () {
+        final eigenvalues = RealMatrix.fromFlattenedData(
+          rows: 2,
+          columns: 2,
+          data: const [1e200, 0, 0, 2e200],
+        ).eigenvalues()..sort();
+
+        expect(eigenvalues.length, equals(2));
+        expect(eigenvalues.first.real / 1e200, closeTo(1, 1e-12));
+        expect(eigenvalues.last.real / 1e200, closeTo(2, 1e-12));
+        expect(eigenvalues.every((value) => value.imaginary == 0), isTrue);
+      });
+
       test('Square-only methods reject non-square matrices', () {
         final matrix = RealMatrix(rows: 2, columns: 3);
         final methods = <Object? Function()>[

@@ -230,7 +230,7 @@ final class Quartic extends Algebraic {
 
   /// Solves _x^4 + Bx^3 + Cx^2 + Dx + E = 0_ with the general closed-form
   /// formula, where [p] and [q] are coefficients of the depressed quartic (see
-  /// [solutions]
+  /// [_solveMonic]).
   static List<Complex> _solveGeneralQuartic(
     Complex fb,
     Complex fc,

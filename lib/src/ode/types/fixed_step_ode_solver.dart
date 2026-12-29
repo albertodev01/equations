@@ -25,9 +25,11 @@ import 'package:equations/equations.dart';
 ///    equations.
 ///
 /// The [solve] method throws an [OdeException] if the solution becomes NaN or
-/// infinite, which happens when the equations have a singularity (for
+/// infinite, which usually happens when the solution has a singularity (for
 /// example, the solution of `y' = y^2` with `y(0) = 1` is `1 / (1 - t)`) or
-/// when they're not defined on the whole interval.
+/// when the equations are not defined on the whole interval. This is not
+/// guaranteed: with a few long steps, the method can go past the singularity
+/// and return finite but meaningless values.
 /// {@endtemplate}
 abstract base class FixedStepOdeSolver extends OdeSolver {
   /// {@macro fixed_step_ode_solver}

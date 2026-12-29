@@ -7,7 +7,7 @@ import 'package:equations/src/ode/utils/ode_validation.dart';
 /// ordinary differential equations (ODEs), which can be solved using various
 /// numerical algorithms.
 ///
-/// The equations have the same form of an initial value problem (see
+/// The equations have the same form as in an initial value problem (see
 /// [OdeSolver])
 ///
 /// ```none
@@ -22,7 +22,7 @@ import 'package:equations/src/ode/utils/ode_validation.dart';
 /// ## Boundary conditions
 ///
 /// The boundary conditions are given by [startValues] and [endValues], which
-/// contain a value for each variable (in the same order of [variables]): a
+/// contain a value for each variable (in the same order as [variables]): a
 /// number is the value of the variable at that end, while `null` means that
 /// the value is unknown. There must be one condition for each variable, so
 /// the number of known values in both lists must be equal to the number of
@@ -64,7 +64,7 @@ import 'package:equations/src/ode/utils/ode_validation.dart';
 /// ## Syntax
 ///
 /// The equations are parsed by [MultiExpressionParser], with the same rules
-/// of [OdeSolver]: they can only contain the given variables and the time
+/// as in [OdeSolver]: they can only contain the given variables and the time
 /// variable (`t` by default).
 ///
 /// ## Available solvers
@@ -106,7 +106,7 @@ abstract base class BvpSolver {
   ///
   /// Throws an [ExpressionParserException] if the names of the variables or
   /// the name of the time variable are not valid, or if the time variable has
-  /// the same name of a variable (see [MultiExpressionParser] for the rules).
+  /// the same name as a variable (see [MultiExpressionParser] for the rules).
   new({
     required List<String> equations,
     required List<String> variables,
@@ -159,7 +159,7 @@ abstract base class BvpSolver {
   /// the i-th variable. This list cannot be modified.
   final List<String> equations;
 
-  /// The names of the unknown functions, in the same order of [equations],
+  /// The names of the unknown functions, in the same order as [equations],
   /// [startValues] and [endValues]. This list cannot be modified.
   final List<String> variables;
 

@@ -503,10 +503,13 @@ abstract base class Matrix<T> {
   /// Returns the eigenvalues associated with this matrix.
   ///
   /// Eigenvalues can only be computed if the matrix is **square**, meaning
-  /// that it must have the same number of columns and rows. The elements must
-  /// be finite.
+  /// that it must have the same number of columns and rows. Each eigenvalue is
+  /// repeated according to its multiplicity, and the order isn't specified.
   ///
   /// {@macro matrix_not_square_error}
+  ///
+  /// A [MatrixException] is also thrown if the matrix contains NaN or infinite
+  /// values.
   List<Complex> eigenvalues();
 
   /// Factors the matrix using the LU decomposition with partial pivoting. In

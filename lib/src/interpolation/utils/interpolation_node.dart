@@ -37,9 +37,9 @@ final class InterpolationNode {
   @override
   String toString() => '($x; $y)';
 
-  /// Prints the [x] and [y] values of this [InterpolationNode] instance with
-  /// [fractionDigits] decimal digits. Each coordinate is formatted the same way
-  /// as calling `toStringAsFixed` on a [double]. For example:
+  /// Returns a string with the [x] and [y] values of this [InterpolationNode],
+  /// using [fractionDigits] decimal digits. Each coordinate is formatted the
+  /// same way as calling `toStringAsFixed` on a [double]. For example:
   ///
   /// ```dart
   /// const example = InterpolationNode(

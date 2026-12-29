@@ -2960,6 +2960,52 @@ void main() {
         }
       });
 
+      test('Eigenvalues reject NaN and infinite values', () {
+        const invalid = [
+          Complex.fromReal(double.nan),
+          Complex.fromImaginary(double.nan),
+          Complex.fromReal(double.infinity),
+          Complex.fromImaginary(double.negativeInfinity),
+        ];
+
+        for (var n = 1; n <= 3; n++) {
+          for (final value in invalid) {
+            for (var k = 0; k < n * n; k++) {
+              for (final other in const [Complex.zero(), Complex.i()]) {
+                final matrix = ComplexMatrix.fromFlattenedData(
+                  rows: n,
+                  columns: n,
+                  data: List<Complex>.generate(
+                    n * n,
+                    (i) => i == k ? value : other,
+                  ),
+                );
+
+                expect(matrix.eigenvalues, throwsA(isA<MatrixException>()));
+              }
+            }
+          }
+        }
+      });
+
+      test('Eigenvalues of a 2x2 matrix whose determinant overflows', () {
+        final eigenvalues = ComplexMatrix.fromFlattenedData(
+          rows: 2,
+          columns: 2,
+          data: const [
+            Complex.fromImaginary(1e200),
+            Complex.zero(),
+            Complex.zero(),
+            Complex.fromImaginary(2e200),
+          ],
+        ).eigenvalues()..sort();
+
+        expect(eigenvalues.length, equals(2));
+        expect(eigenvalues.first.imaginary / 1e200, closeTo(1, 1e-12));
+        expect(eigenvalues.last.imaginary / 1e200, closeTo(2, 1e-12));
+        expect(eigenvalues.every((value) => value.real == 0), isTrue);
+      });
+
       test('Square-only methods reject non-square matrices', () {
         final matrix = ComplexMatrix(rows: 3, columns: 2);
         final methods = <Object? Function()>[

@@ -49,7 +49,8 @@ sealed class AlgebraicInequalitySolution {
 
 /// {@template algebraic_inequality_interval}
 /// A solution of an [Algebraic] inequality that is the interval between
-/// [start] and [end].
+/// [start] and [end]. The two values are equal when the solution is a single
+/// point.
 /// {@endtemplate}
 class AlgebraicInequalityInterval extends AlgebraicInequalitySolution {
   /// {@macro algebraic_inequality_interval}

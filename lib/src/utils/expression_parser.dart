@@ -10,8 +10,8 @@ typedef _Evaluator = double Function(double value);
 
 /// {@template expression_parser}
 /// Parses mathematical expressions with real numbers and the `x` variable (if
-/// any). The only allowed variable name is `x`: any other type of value isn't
-/// recognized. Some example expressions are:
+/// any). The only allowed variable name is `x`: use [MultiExpressionParser] for
+/// expressions with other variables. Some example expressions are:
 ///
 ///   - `"3*x - 6"`
 ///   - `"5 + 3 * (4^2)"`
@@ -62,7 +62,9 @@ typedef _Evaluator = double Function(double value);
 ///
 /// Numbers can use the scientific notation, with a lowercase `e` and no spaces:
 /// `1.5e3` is `1500` and `2e-3` is `0.002`. Write `2*e - 3` if `e` is Euler's
-/// number.
+/// number. A decimal number must have a digit before the point, so `.5` is not
+/// valid, and the name of a function must be immediately followed by the
+/// opening parenthesis, so `sin (x)` is not valid.
 ///
 /// An exception of type [ExpressionParserException] is thrown if the expression
 /// is malformed. This parser is also able to recognize some constants:

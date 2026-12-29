@@ -31,7 +31,8 @@ import 'package:equations/equations.dart';
 ///
 /// The tolerance is relative to the size of the integral: the algorithm aims
 /// for an error of at most about `10^-12` times an estimate of the integral of
-/// `|f(x)|` on `[lowerBound, upperBound]`.
+/// `|f(x)|` on `[lowerBound, upperBound]` (or `10^-12` if the estimate is
+/// zero).
 ///
 /// This approach makes adaptive quadrature particularly effective for functions
 /// with varying smoothness or regions of high curvature.

@@ -215,8 +215,9 @@ final class Cubic extends Algebraic {
     ];
   }
 
-  /// Computes Cardano's _C. The sign is chosen so that the radicand has the
-  /// largest magnitude.
+  /// Computes the `C` value of Cardano's formula, which is a cube root of
+  /// `(Delta1 +/- sqrt(Delta1^2 - 4 * Delta0^3)) / 2`. The sign is chosen so
+  /// that the radicand has the largest magnitude.
   static Complex _calculateC(Complex d1, Complex sqrtD) {
     final sum = d1 + sqrtD;
     final diff = d1 - sqrtD;

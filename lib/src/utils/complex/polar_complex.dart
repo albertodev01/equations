@@ -1,18 +1,21 @@
 import 'package:equations/equations.dart';
 
 /// {@template polar_complex}
-/// A wrapper class, returned by a [Complex] object, that represents a complex
-/// number in polar coordinates.
+/// A complex number in polar coordinates, returned by
+/// [Complex.toPolarCoordinates]. The angle is stored both in radians and in
+/// degrees.
 /// {@endtemplate}
 final class PolarComplex implements Comparable<PolarComplex> {
   /// {@macro polar_complex}
+  ///
+  /// The values are not checked, so make sure that [phiRadians] and
+  /// [phiDegrees] represent the same angle.
   const new({
     required this.r,
     required this.phiRadians,
     required this.phiDegrees,
   });
 
-  /// {@macro polar_complex}
   /// The absolute value/modulus of the complex number.
   final double r;
 
@@ -55,6 +58,8 @@ final class PolarComplex implements Comparable<PolarComplex> {
     return result;
   }
 
+  /// Compares the modulus of the two complex numbers, as [Complex.compareTo]
+  /// does. The angles are not considered.
   @override
   int compareTo(PolarComplex other) {
     final thisValue = Complex.fromPolar(r: r, theta: phiRadians);
@@ -70,6 +75,9 @@ final class PolarComplex implements Comparable<PolarComplex> {
   }
 
   /// {@macro algebraic_deep_copy}
+  ///
+  /// Changing only one of [phiRadians] and [phiDegrees] doesn't update the
+  /// other one, so give both values to change the angle.
   PolarComplex copyWith({
     double? r,
     double? phiRadians,

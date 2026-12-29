@@ -4,6 +4,7 @@ import 'package:equations/equations.dart';
 import 'package:equations/src/system/utils/matrix/decompositions/eigenvalue_decomposition/eigendecomposition_complex.dart';
 import 'package:equations/src/system/utils/matrix/decompositions/qr_decomposition/qr_complex_decomposition.dart';
 import 'package:equations/src/system/utils/matrix/decompositions/singular_value_decomposition/svd_complex.dart';
+import 'package:equations/src/system/utils/solver_utils.dart';
 
 /// The machine epsilon of [double], which is the difference between 1 and the
 /// smallest [double] greater than 1.
@@ -571,9 +572,17 @@ base class ComplexMatrix extends Matrix<Complex> {
     if (!isSquareMatrix) {
       throw _notSquareError;
     }
+
+    // The coefficients aren't finite when the matrix contains NaN or infinite
+    // values, or when the determinant overflows. The eigendecomposition throws
+    // in the first case and scales the elements in the second one.
     if (rowCount <= 2) {
-      return characteristicPolynomial().solutions();
+      final polynomial = characteristicPolynomial();
+      if (polynomial.coefficients.every(isFiniteComplex)) {
+        return polynomial.solutions();
+      }
     }
+
     return EigendecompositionComplex(matrix: this).eigenvalues();
   }
 

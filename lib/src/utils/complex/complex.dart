@@ -12,9 +12,9 @@ import 'package:petitparser/petitparser.dart';
 ///
 /// Multivalued functions ([sqrt], [nthRoot], [pow], [powComplex], [log] and
 /// [phase]) return their principal value, which is based on an argument in the
-/// range `(-pi, pi]`. The branch cut
-/// is the negative real axis: a negative real number with a `-0.0` imaginary
-/// part is treated as lying just below the axis, so its argument is `-pi`.
+/// range `(-pi, pi]`. The branch cut is the negative real axis: a negative real
+/// number with a `-0.0` imaginary part is treated as lying just below the axis,
+/// so its argument is `-pi`.
 /// {@endtemplate}
 final class Complex implements Comparable<Complex> {
   /// Creates a complex number with the given real and imaginary parts.
@@ -91,8 +91,8 @@ final class Complex implements Comparable<Complex> {
   /// {@template complex_string_format}
   /// Either part can be omitted, and so can the coefficient of `i` when it's 1.
   /// The parts can be integers, decimals, numbers in scientific notation (with
-  /// a lowercase `e`) or fractions, and the whole number can be wrapped in
-  /// parentheses. These are all valid:
+  /// a lowercase `e`) or fractions of two integers, and the whole number can be
+  /// wrapped in parentheses. These are all valid:
   ///
   ///   - `"2+3i"`, `"-2.5 - i"`, `"(2 - 3i)"`
   ///   - `"7"`, `"i"`, `"-3i"`
@@ -190,8 +190,9 @@ final class Complex implements Comparable<Complex> {
   /// {@macro natural_ordering_complex_numbers}
   ///
   /// This ordering is not consistent with `==`: two different numbers with the
-  /// same modulus (such as `1` and `i`) compare as equal. A number with a `NaN`
-  /// part is greater than any other number, as in [double.compareTo].
+  /// same modulus (such as `1` and `i`) compare as equal. A number whose
+  /// modulus is `NaN` is greater than any other number, as in
+  /// [double.compareTo].
   @override
   int compareTo(Complex other) => abs().compareTo(other.abs());
 
@@ -207,9 +208,9 @@ final class Complex implements Comparable<Complex> {
   @override
   String toString() => _convertToString();
 
-  /// Prints the real and the imaginary parts of this [Complex] object with
-  /// [fractionDigits] decimal digits. Each part is printed as it would be by
-  /// calling `toStringAsFixed` on the [double] value:
+  /// Returns a string with the real and the imaginary parts of this [Complex]
+  /// object, using [fractionDigits] decimal digits. Each part is formatted as
+  /// it would be by calling `toStringAsFixed` on the [double] value:
   ///
   /// ```dart
   /// final example = Complex(5.123, 8.123);
@@ -230,14 +231,15 @@ final class Complex implements Comparable<Complex> {
   String toStringAsFixed(int fractionDigits) =>
       _convertToString(fractionDigits: fractionDigits);
 
-  /// Prints the real and the imaginary parts of the complex number as fractions
-  /// with the best possible approximation.
+  /// Returns a string with the real and the imaginary parts of the complex
+  /// number as fractions, which are approximated when needed.
   ///
   /// Throws a [FractionException] if a part is `NaN` or infinite.
   String toStringAsFraction() => _convertToString(asFraction: true);
 
-  /// Prints the complex number wrapped in parentheses when both the real and
-  /// the imaginary parts are non-zero. Otherwise, it's the same as [toString].
+  /// Returns the complex number as a string, wrapped in parentheses when both
+  /// the real and the imaginary parts are non-zero. Otherwise, it's the same as
+  /// [toString].
   String toStringWithParenthesis() {
     final value = toString();
 

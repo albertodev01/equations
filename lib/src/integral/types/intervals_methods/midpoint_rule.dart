@@ -5,12 +5,14 @@ import 'package:equations/equations.dart';
 /// definite integrals using Riemann sums. Given the integral of f(x) from a to
 /// b, the midpoint rule approximates it as:
 ///
-///   h * [f(x_0) + f(x_1) + ... + f(x_(n-1))]
+/// ```none
+/// h * [f(x_0) + f(x_1) + ... + f(x_(n-1))]
+/// ```
 ///
 /// where:
-/// - h = (b - a) / n is the step size
-/// - x_i = a + h/2 + i*h is the midpoint of the i-th subinterval
-/// - n is the number of intervals
+/// - `h = (b - a) / n` is the step size
+/// - `x_i = a + h/2 + i*h` is the midpoint of the i-th subinterval
+/// - `n` is the number of intervals
 ///
 /// Like the trapezoidal rule, the midpoint rule has an error of O(h^2) and is
 /// exact for linear functions. However, for smooth functions, its error is

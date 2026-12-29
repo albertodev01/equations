@@ -4,8 +4,11 @@ import 'package:equations/src/nonlinear/utils/nonlinear_utils.dart';
 /// {@template chords}
 /// Implements the 'chords' method to find the roots of a given equation.
 ///
-///   - The method is guaranteed to converge to a root of `f(x)` if `f(x)` is a
-///   continuous function on the interval `[a, b]`.
+///   - The function `f(x)` must be continuous on the interval `[a, b]`. The
+///   guesses never leave the interval but, unlike [Bisection] or
+///   [RegulaFalsi], the convergence is not guaranteed: when `f(x)` is far from
+///   being linear, the guesses may alternate forever between the two sides of
+///   the root (for example, with `5*x - 4*x^3` on `[-1, 0.9]`).
 ///
 ///   - The values of `f(a)` and `f(b)` must have opposite signs, which ensures
 ///   that at least one root exists in the interval by the Intermediate Value
@@ -19,8 +22,9 @@ import 'package:equations/src/nonlinear/utils/nonlinear_utils.dart';
 ///   between it and `x`. Unlike [RegulaFalsi], the endpoints `a` and `b` never
 ///   change.
 ///
-///   - The method has linear convergence rate and stops when
-///   `|f(x)| < [tolerance]`.
+///   - The method has linear convergence rate. It stops when `|f(x)|` is
+///   smaller than [tolerance], so the tolerance is compared with the value of
+///   the function rather than with the distance from the root.
 /// {@endtemplate}
 final class Chords extends NonLinear {
   /// {@macro chords}

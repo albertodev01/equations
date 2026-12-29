@@ -51,8 +51,9 @@ const _maxHalvings = 10;
 /// it can't reduce them below [tolerance] (or the initial value problem may
 /// overflow).
 ///
-/// A nonlinear problem may have more than one solution: the method finds the
-/// one closest to [initialGuess], if it converges.
+/// A nonlinear problem may have more than one solution. If the method
+/// converges, it finds one of them, which depends on [initialGuess] and is
+/// usually (but not always) the closest one.
 /// {@endtemplate}
 final class ShootingMethod extends BvpSolver {
   /// {@macro bvp_solver}
@@ -140,7 +141,7 @@ final class ShootingMethod extends BvpSolver {
     }
   }
 
-  /// A guess for each unknown start value, in the same order of
+  /// A guess for each unknown start value, in the same order as
   /// [startValues], or `null` to use the default guess. This list cannot be
   /// modified.
   final List<double>? initialGuess;

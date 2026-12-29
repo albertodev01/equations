@@ -5,9 +5,14 @@ import 'package:equations/src/utils/math_utils.dart';
 /// {@template monotone_cubic_spline}
 /// Represents a monotone cubic spline from a given set of control points.
 ///
-/// The spline is guaranteed to pass through each control point exactly. In
-/// addition, if the control points are monotonic (either non-decreasing or
-/// non-increasing), the interpolated values will also be monotonic.
+/// The spline is guaranteed to pass through each control point exactly. The
+/// control points must be monotonic (either non-decreasing or non-increasing),
+/// and the interpolated values will also be monotonic.
+///
+/// The [interpolate] method throws an [InterpolationException] if the `x`
+/// values are not strictly increasing. It also throws in most cases when the
+/// `y` values are not monotonic, but this is not a complete check: for example,
+/// a peak between two segments with opposite slopes is accepted.
 /// {@endtemplate}
 final class MonotoneCubicSpline extends SplineFunction {
   /// {@macro monotone_cubic_spline}
@@ -19,7 +24,8 @@ final class MonotoneCubicSpline extends SplineFunction {
   /// Fritsch-Carlson method to preserve monotonicity.
   ///
   /// Throws an [InterpolationException] if the `x` values are not strictly
-  /// increasing or if the `y` values are not monotonic.
+  /// increasing, or if a tangent and the slope of a segment next to it have
+  /// opposite signs. This only happens when the `y` values are not monotonic.
   List<double> _computeTangents() {
     final tangents = List<double>.filled(nodes.length, 0);
     final secants = List<double>.filled(nodes.length - 1, 0);

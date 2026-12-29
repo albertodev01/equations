@@ -117,12 +117,14 @@ final class GenericAlgebraic extends Algebraic {
   /// returns the current approximations.
   final int maxSteps;
 
-  /// The minimum distance between the starting points. It must be positive.
+  /// The minimum distance between the starting points. It must be positive or
+  /// [solutions] throws an [AlgebraicException].
   ///
   /// The generated starting points are placed at least this far apart. When
   /// two approximations coincide during the iteration (for example, because
   /// two equal values were given in [initialGuess]), one of them is moved by
-  /// about this distance so that the iteration can continue.
+  /// this distance, multiplied by the modulus of the approximation when it's
+  /// larger than 1, so that the iteration can continue.
   final double minGuessDistance;
 
   @override

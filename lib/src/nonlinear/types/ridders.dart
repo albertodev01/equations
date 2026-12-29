@@ -21,8 +21,13 @@ import 'package:equations/src/nonlinear/utils/nonlinear_utils.dart';
 ///     interval.
 ///
 ///   - The rate of convergence is quadratic. Each step evaluates the function
-///     twice, so the efficiency index is `sqrt(2)`: faster than bisection but
-///     slower than Newton's method.
+///     twice, so the efficiency index is `sqrt(2)`: it's much faster than
+///     bisection and it has the same index as Newton's method, which evaluates
+///     the function and its derivative on each step.
+///
+///   - The algorithm stops when the width of the interval that contains the
+///     root is smaller than about [tolerance] or when the function is exactly
+///     zero at the midpoint or at the new guess.
 /// {@endtemplate}
 final class Ridders extends NonLinear {
   /// {@macro ridders}

@@ -16,8 +16,12 @@ abstract final class AlgebraicUtils {
   /// where `a_0` is the leading coefficient, which must not be zero. There must
   /// be one approximation per root, and their order is preserved.
   ///
-  /// When two approximations coincide, one of them is moved by about
-  /// [minGuessDistance] so that the iteration can continue.
+  /// When two approximations coincide, one of them is moved by
+  /// `minGuessDistance * max(1, |z_i|)` so that the iteration can continue.
+  ///
+  /// The iteration stops when every correction is at most `precision * |z_i|`,
+  /// or after [maxSteps] steps. When all the [coefficients] are real, the
+  /// imaginary parts that are only due to rounding errors are then removed.
   static List<Complex> durandKerner(
     List<Complex> coefficients,
     List<Complex> roots, {

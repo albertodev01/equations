@@ -1,11 +1,11 @@
 /// The `equations` package helps you with:
 ///
 ///  - solving polynomial equations and inequalities;
-///  - solve nonlinear equations;
-///  - solve systems of nonlinear equations;
-///  - solve ordinary differential equations and systems of them, both
+///  - solving nonlinear equations;
+///  - solving systems of nonlinear equations;
+///  - solving ordinary differential equations and systems of them, both
 ///    initial value problems and boundary value problems;
-///  - solve linear systems of equations.
+///  - solving systems of linear equations, with real or complex coefficients.
 ///
 /// In addition, you can also find utilities to work with:
 ///

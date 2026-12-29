@@ -17,17 +17,20 @@ import 'package:equations/equations.dart';
 /// exactly [end]. Use [OdeSolution.evaluateAt] to get the solution at any
 /// other time.
 ///
-/// The error of each step is compared with
+/// The estimated error of each variable `y_i` is divided by
 ///
 /// ```none
 /// absoluteTolerance + relativeTolerance * |y_i|
 /// ```
 ///
-/// for each variable `y_i`: the [relativeTolerance] controls the number of
-/// correct digits, while the [absoluteTolerance] matters when a variable is
-/// close to zero. The tolerances control the error of each step rather than
-/// the error at the end, which is usually larger but proportional to them.
-/// Smaller tolerances give a more accurate solution with more steps:
+/// where `|y_i|` is the largest of the values at the two ends of the step. The
+/// step is accepted when the root mean square of these ratios is at most 1, so
+/// with two or more variables a single one can exceed its tolerance. The
+/// [relativeTolerance] controls the number of correct digits, while the
+/// [absoluteTolerance] matters when a variable is close to zero. The tolerances
+/// control the error of each step rather than the error at the end, which is
+/// usually larger but proportional to them. Smaller tolerances give a more
+/// accurate solution with more steps:
 ///
 /// ```dart
 /// import 'dart:math' as math;
@@ -64,7 +67,7 @@ import 'package:equations/equations.dart';
 ///     not defined on the whole interval, or when the tolerances are too
 ///     small to be reached with the precision of a [double], or
 ///   - the number of attempted steps (accepted or rejected) reaches
-///     [maxSteps], which happens when the equations are stiff (use
+///     [maxSteps] before [end], which happens when the equations are stiff (use
 ///     [Rosenbrock23] for them) or when the interval is very long compared
 ///     with the scale of the solution.
 /// {@endtemplate}

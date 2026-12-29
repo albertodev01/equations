@@ -22,7 +22,9 @@ import 'package:equations/src/nonlinear/utils/nonlinear_utils.dart';
 ///   - The algorithm stops when the width of the interval is smaller than
 ///   [tolerance]. Each step halves the width, so it takes about
 ///   `log2(|b - a| / tolerance)` steps (for example, 34 steps for an interval
-///   of width 1 and the default tolerance).
+///   of width 1 and the default tolerance). If the initial interval is already
+///   smaller than [tolerance], no steps are made and the list of guesses is
+///   empty.
 /// {@endtemplate}
 final class Bisection extends NonLinear {
   /// {@macro bisection}
