@@ -3,7 +3,10 @@
  - Added the `ComplexSystemSolver` types to solve systems of linear equations whose coefficients or known values are complex numbers. The direct solvers are `ComplexGaussianElimination`, `ComplexLUSolver` and `ComplexCholeskySolver` (for Hermitian positive-definite matrices), and the iterative solvers are `ComplexJacobiSolver`, `ComplexGaussSeidelSolver` and `ComplexSORSolver`
  - Added `solveWithSteps` to all the iterative solvers, both real and complex. It returns the values after each step and whether the method converged, without throwing when it doesn't
  - Added `ComplexMatrix.isHermitian` and `ComplexMatrix.conjugateTranspose`
- - Fixed `eigenvalues` on 1x1 and 2x2 matrices. With `NaN` or infinite values, it now throws a `MatrixException`, as it already did for bigger matrices. A 2x2 matrix whose determinant overflows no longer causes an `UnsupportedError`
+ - Fixed `eigenvalues` on matrices with extreme values. With `NaN` or infinite values, 1x1 and 2x2 matrices now throw a `MatrixException`, as bigger ones already did. With huge or tiny elements (around `1e200` or `1e-200`), it no longer throws, returns wrong values or never ends
+ - Fixed `RealMatrix.eigenDecomposition` with huge or tiny elements. It either never ended or reported that the matrix isn't diagonalizable
+ - Fixed `Quadratic.solutions`, which returned `NaN` when the roots were extremely small
+ - Fixed inequalities whose roots have a large magnitude (such as `x - 1e15 > 0`), which returned no solutions
   - Documentation updates
 
 ## 7.4.0

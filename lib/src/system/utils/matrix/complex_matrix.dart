@@ -1,10 +1,10 @@
 import 'dart:math';
 
 import 'package:equations/equations.dart';
+import 'package:equations/src/algebraic/utils/algebraic_utils.dart';
 import 'package:equations/src/system/utils/matrix/decompositions/eigenvalue_decomposition/eigendecomposition_complex.dart';
 import 'package:equations/src/system/utils/matrix/decompositions/qr_decomposition/qr_complex_decomposition.dart';
 import 'package:equations/src/system/utils/matrix/decompositions/singular_value_decomposition/svd_complex.dart';
-import 'package:equations/src/system/utils/solver_utils.dart';
 
 /// The machine epsilon of [double], which is the difference between 1 and the
 /// smallest [double] greater than 1.
@@ -573,17 +573,45 @@ base class ComplexMatrix extends Matrix<Complex> {
       throw _notSquareError;
     }
 
-    // The coefficients aren't finite when the matrix contains NaN or infinite
-    // values, or when the determinant overflows. The eigendecomposition throws
-    // in the first case and scales the elements in the second one.
-    if (rowCount <= 2) {
-      final polynomial = characteristicPolynomial();
-      if (polynomial.coefficients.every(isFiniteComplex)) {
-        return polynomial.solutions();
-      }
+    // The eigendecomposition already scales and validates the elements
+    if (rowCount > 2) {
+      return EigendecompositionComplex(matrix: this).eigenvalues();
     }
 
-    return EigendecompositionComplex(matrix: this).eigenvalues();
+    final largest = flattenData.fold<double>(
+      0,
+      (current, value) =>
+          max(current, max(value.real.abs(), value.imaginary.abs())),
+    );
+
+    if (!largest.isFinite) {
+      throw const MatrixException(
+        'The eigenvalues cannot be computed on matrices with NaN or infinite '
+        'values.',
+      );
+    }
+
+    if (largest == 0) {
+      return List<Complex>.filled(rowCount, const Complex.zero());
+    }
+
+    // Scaling the elements so that the largest one is close to 1, otherwise
+    // products such as the determinant could overflow or underflow. Scaling by
+    // a power of 2 is exact, so it doesn't change the accuracy of the result.
+    final scale = AlgebraicUtils.powerOfTwo(largest);
+    final scaled = ComplexMatrix.fromFlattenedData(
+      rows: rowCount,
+      columns: columnCount,
+      data: flattenData
+          .map((value) => Complex(value.real / scale, value.imaginary / scale))
+          .toList(growable: false),
+    );
+
+    return scaled
+        .characteristicPolynomial()
+        .solutions()
+        .map((value) => Complex(value.real * scale, value.imaginary * scale))
+        .toList();
   }
 
   @override

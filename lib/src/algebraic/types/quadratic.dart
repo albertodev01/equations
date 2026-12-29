@@ -87,9 +87,13 @@ final class Quadratic extends Algebraic {
     final m = AlgebraicUtils.powerOfTwo(max(h.abs(), sqrt(product.abs())));
     final scaledH = h / Complex.fromReal(m);
     final v = product / Complex.fromReal(m) / Complex.fromReal(m);
-    final s = (scaledH * scaledH - v).sqrt() * Complex.fromReal(m);
+    final scaledS = (scaledH * scaledH - v).sqrt();
+    final s = scaledS * Complex.fromReal(m);
 
-    final sameDirection = h.real * s.real + h.imaginary * s.imaginary >= 0;
+    // Using the scaled values, whose products don't overflow or underflow.
+    final sameDirection =
+        scaledH.real * scaledS.real + scaledH.imaginary * scaledS.imaginary >=
+        0;
     final largest = sameDirection ? -h - s : -h + s;
     final smallest = product / largest;
 

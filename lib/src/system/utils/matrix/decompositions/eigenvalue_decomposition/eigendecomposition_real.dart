@@ -2,6 +2,7 @@
 import 'dart:math' as math;
 
 import 'package:equations/equations.dart';
+import 'package:equations/src/algebraic/utils/algebraic_utils.dart';
 import 'package:equations/src/system/utils/matrix/decompositions/eigenvalue_decomposition/eigen_decomposition.dart';
 import 'package:equations/src/utils/math_utils.dart';
 
@@ -57,6 +58,58 @@ final class EigendecompositionReal
 
   @override
   List<RealMatrix> decompose() {
+    _validate();
+
+    final (:scaled, :scale) = _scaledMatrix();
+    final [V, D, inverseV] = EigendecompositionReal(
+      matrix: scaled,
+    )._decomposeScaled();
+
+    return [
+      V,
+      RealMatrix.fromFlattenedData(
+        rows: D.rowCount,
+        columns: D.columnCount,
+        data: D.flattenData
+            .map((value) => value * scale)
+            .toList(growable: false),
+      ),
+      inverseV,
+    ];
+  }
+
+  /// Divides the matrix by the power of 2 closest to its largest element (in
+  /// absolute value), which makes that element close to 1. In this way, the
+  /// intermediate computations don't overflow or underflow.
+  ///
+  /// Dividing by a power of 2 is exact. The eigenvectors don't change, while
+  /// the eigenvalues must be multiplied by `scale`.
+  ({RealMatrix scaled, double scale}) _scaledMatrix() {
+    final largest = matrix.flattenData.fold<double>(
+      0,
+      (current, value) => math.max(current, value.abs()),
+    );
+
+    if (largest == 0) {
+      return (scaled: matrix, scale: 1);
+    }
+
+    final scale = AlgebraicUtils.powerOfTwo(largest);
+
+    return (
+      scaled: RealMatrix.fromFlattenedData(
+        rows: matrix.rowCount,
+        columns: matrix.columnCount,
+        data: matrix.flattenData
+            .map((value) => value / scale)
+            .toList(growable: false),
+      ),
+      scale: scale,
+    );
+  }
+
+  /// Computes the eigendecomposition of a matrix returned by [_scaledMatrix].
+  List<RealMatrix> _decomposeScaled() {
     final (:realEigenvalues, :complexEigenvalues, :eigenVectors) = _reduce();
 
     // Now there's just the need to build 'Q' and 'V'.
@@ -122,11 +175,19 @@ final class EigendecompositionReal
   /// Throws a [MatrixException] if the matrix is not square or if it contains
   /// NaN or infinite values.
   List<Complex> eigenvalues() {
-    final (:realEigenvalues, :complexEigenvalues, eigenVectors: _) = _reduce();
+    _validate();
+
+    final (:scaled, :scale) = _scaledMatrix();
+    final (
+      :realEigenvalues,
+      :complexEigenvalues,
+      eigenVectors: _,
+    ) = EigendecompositionReal(matrix: scaled)
+        ._reduce();
 
     return List<Complex>.generate(
       matrix.rowCount,
-      (i) => Complex(realEigenvalues[i], complexEigenvalues[i]),
+      (i) => Complex(realEigenvalues[i] * scale, complexEigenvalues[i] * scale),
     );
   }
 
@@ -176,14 +237,14 @@ final class EigendecompositionReal
   /// Computes the real and the imaginary parts of the eigenvalues, and the
   /// eigenvectors (which are linearly independent only when the matrix is
   /// diagonalizable).
+  ///
+  /// The matrix must be the one returned by [_scaledMatrix].
   ({
     List<double> realEigenvalues,
     List<double> complexEigenvalues,
     List<List<double>> eigenVectors,
   })
   _reduce() {
-    _validate();
-
     // Variables setup
     final realEigenvalues = List<double>.generate(matrix.rowCount, (_) => 0.0);
     final complexEigenvalues = List<double>.generate(

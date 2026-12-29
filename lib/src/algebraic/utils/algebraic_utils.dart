@@ -118,8 +118,13 @@ abstract final class AlgebraicUtils {
   /// Returns the power of 2 that is closest to [value] (which must be positive
   /// and finite). Multiplying or dividing by a power of 2 is exact, unless the
   /// result overflows or underflows.
-  static double powerOfTwo(double value) =>
-      math.pow(2.0, (math.log(value) / math.ln2).round()).toDouble();
+  ///
+  /// The largest value returned is `2^1023`, because `2^1024` doesn't fit in a
+  /// [double].
+  static double powerOfTwo(double value) {
+    final exponent = (math.log(value) / math.ln2).round();
+    return math.pow(2.0, math.min(exponent, 1023)).toDouble();
+  }
 
   /// Returns the power of 2 closest to the size of the roots of the monic
   /// polynomial `x^n + c_1 x^(n-1) + ... + c_n`, whose [coefficients] are

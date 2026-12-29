@@ -538,6 +538,33 @@ void main() {
       }
     });
 
+    test('Roots with a large magnitude', () {
+      for (final root in [1e15, 1e17, 1e60]) {
+        expect(
+          solve([1, -root], greaterThan),
+          equals([
+            AlgebraicInequalityGreaterThan(value: root, isInclusive: false),
+          ]),
+        );
+        expect(
+          solve([1, -root], lessThan),
+          equals([
+            AlgebraicInequalitySmallerThan(value: root, isInclusive: false),
+          ]),
+        );
+        expect(
+          solve([-1, -root], greaterThanOrEqualTo),
+          equals([
+            AlgebraicInequalitySmallerThan(value: -root, isInclusive: true),
+          ]),
+        );
+      }
+
+      expect(solve([1, 0, -1e30], greaterThan), hasLength(2));
+      expect(solve([1, 0, -1e30], lessThan), hasLength(1));
+      expect(solve([-1, 0, 0, 1e45], greaterThan), hasLength(1));
+    });
+
     test('Algebraic.solveInequality delegates to this class', () {
       final polynomial = Algebraic.fromReal([1, -5, 7, -3]);
 

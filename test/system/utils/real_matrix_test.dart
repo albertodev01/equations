@@ -2645,17 +2645,50 @@ void main() {
         }
       });
 
-      test('Eigenvalues of a 2x2 matrix whose determinant overflows', () {
-        final eigenvalues = RealMatrix.fromFlattenedData(
-          rows: 2,
-          columns: 2,
-          data: const [1e200, 0, 0, 2e200],
-        ).eigenvalues()..sort();
+      test('Eigenvalues of matrices with huge or tiny elements', () {
+        final random = Random(20);
 
-        expect(eigenvalues.length, equals(2));
-        expect(eigenvalues.first.real / 1e200, closeTo(1, 1e-12));
-        expect(eigenvalues.last.real / 1e200, closeTo(2, 1e-12));
-        expect(eigenvalues.every((value) => value.imaginary == 0), isTrue);
+        // The products of these elements overflow or underflow. The matrices
+        // are not symmetric nor diagonal, and the scales are powers of 2 so
+        // that the scaled matrices are exact.
+        for (final exponent in [-1000, -700, 700, 1000]) {
+          final scale = pow(2.0, exponent).toDouble();
+
+          for (var n = 1; n <= 4; n++) {
+            final a = randomMatrix(n, n, random);
+            final expected = a.eigenvalues();
+            final eigenvalues = RealMatrix.fromFlattenedData(
+              rows: n,
+              columns: n,
+              data: a.flattenData
+                  .map(
+                    (value) => value * scale,
+                  )
+                  .toList(),
+            ).eigenvalues();
+
+            expect(eigenvalues.length, equals(n));
+            for (var i = 0; i < n; i++) {
+              expect(
+                eigenvalues[i].real / scale,
+                closeTo(expected[i].real, 1e-9),
+              );
+              expect(
+                eigenvalues[i].imaginary / scale,
+                closeTo(expected[i].imaginary, 1e-9),
+              );
+            }
+          }
+        }
+      });
+
+      test('Eigenvalues of the zero matrix', () {
+        for (var n = 1; n <= 3; n++) {
+          expect(
+            RealMatrix(rows: n, columns: n).eigenvalues(),
+            equals(List<Complex>.filled(n, const Complex.zero())),
+          );
+        }
       });
 
       test('Square-only methods reject non-square matrices', () {
