@@ -205,6 +205,55 @@ base class ComplexMatrix extends Matrix<Complex> {
     );
   }
 
+  /// Returns the conjugate transpose of this matrix, usually written as
+  /// `A`<sup>H</sup>: the rows and the columns are swapped, and every element
+  /// is replaced by its complex conjugate.
+  ///
+  /// When all the elements are real, this is the same as [transpose].
+  ComplexMatrix conjugateTranspose() {
+    final a = flattenData;
+
+    return ComplexMatrix.fromFlattenedData(
+      rows: columnCount,
+      columns: rowCount,
+      data: List<Complex>.generate(a.length, (k) {
+        final r = k ~/ rowCount;
+        final c = k % rowCount;
+
+        return a[columnCount * c + r].conjugate();
+      }),
+    );
+  }
+
+  /// A Hermitian matrix is a square matrix that is equal to its conjugate
+  /// transpose (see [conjugateTranspose]). As a consequence, the elements on
+  /// its main diagonal are real.
+  ///
+  /// This is the complex counterpart of a real symmetric matrix, and it's not
+  /// the same as [isSymmetric], which doesn't conjugate the elements. For
+  /// example, `[[4, 1 + i], [1 - i, 3]]` is Hermitian but not symmetric, while
+  /// `[[4, 1 + i], [1 + i, 3]]` is symmetric but not Hermitian.
+  ///
+  /// The elements are compared exactly, without any tolerance. Non-square
+  /// matrices always return `false`.
+  bool isHermitian() {
+    if (!isSquareMatrix) {
+      return false;
+    }
+
+    final a = flattenData;
+    final n = rowCount;
+    for (var i = 0; i < n; ++i) {
+      for (var j = i; j < n; ++j) {
+        if (a[n * i + j] != a[n * j + i].conjugate()) {
+          return false;
+        }
+      }
+    }
+
+    return true;
+  }
+
   @override
   ComplexMatrix minor(int row, int col) {
     if (rowCount == 1 || columnCount == 1) {
@@ -611,20 +660,9 @@ base class ComplexMatrix extends Matrix<Complex> {
       }
     }
 
-    // The conjugate transpose of L
-    final conjugateTransposeL = List<Complex>.generate(
-      n * n,
-      (k) => L[n * (k % n) + k ~/ n].conjugate(),
-    );
+    final lower = ComplexMatrix.fromFlattenedData(rows: n, columns: n, data: L);
 
-    return [
-      ComplexMatrix.fromFlattenedData(rows: n, columns: n, data: L),
-      ComplexMatrix.fromFlattenedData(
-        rows: n,
-        columns: n,
-        data: conjugateTransposeL,
-      ),
-    ];
+    return [lower, lower.conjugateTranspose()];
   }
 
   @override

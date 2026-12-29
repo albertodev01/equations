@@ -2837,8 +2837,49 @@ void main() {
         );
 
         expect(hermitian.isSymmetric(), isFalse);
+        expect(hermitian.isHermitian(), isTrue);
         expect(hermitian, equals(conjugateTranspose(hermitian)));
         expect(symmetric.isSymmetric(), isTrue);
+        expect(symmetric.isHermitian(), isFalse);
+      });
+
+      test('Hermitian matrices are square and have a real diagonal', () {
+        expect(ComplexMatrix(rows: 2, columns: 3).isHermitian(), isFalse);
+        expect(
+          ComplexMatrix.diagonal(
+            rows: 2,
+            columns: 2,
+            diagonalValue: const Complex(1, 1e-15),
+          ).isHermitian(),
+          isFalse,
+        );
+      });
+
+      test('Conjugate transpose of a rectangular matrix', () {
+        final matrix = ComplexMatrix.fromData(
+          rows: 2,
+          columns: 3,
+          data: const [
+            [Complex(1, 2), Complex(3, -4), Complex.fromReal(5)],
+            [Complex.i(), Complex.zero(), Complex(-6, 7)],
+          ],
+        );
+
+        expect(
+          matrix.conjugateTranspose(),
+          equals(
+            ComplexMatrix.fromData(
+              rows: 3,
+              columns: 2,
+              data: const [
+                [Complex(1, -2), Complex(0, -1)],
+                [Complex(3, 4), Complex.zero()],
+                [Complex.fromReal(5), Complex(-6, -7)],
+              ],
+            ),
+          ),
+        );
+        expect(matrix.conjugateTranspose().conjugateTranspose(), matrix);
       });
 
       test('Rectangular matrices', () {

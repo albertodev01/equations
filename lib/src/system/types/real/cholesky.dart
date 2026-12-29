@@ -30,7 +30,8 @@ import 'package:equations/src/system/utils/solver_utils.dart';
 ///
 /// The constructor throws a [SystemSolverException] if the matrix is not
 /// square or not symmetric. The [solve] method throws a
-/// [SystemSolverException] if the matrix is not positive-definite.
+/// [SystemSolverException] if the matrix is not positive-definite or if it's
+/// nearly singular.
 ///
 /// ## Example
 ///
@@ -70,8 +71,14 @@ final class CholeskySolver extends SystemSolver with RealMatrixUtils {
   ///     the square of an element on the diagonal of `L` is at most
   ///     `precision * m`.
   ///
+  /// If the matrix is only symmetric up to the tolerance, the system is solved
+  /// using the elements on and below the main diagonal.
+  ///
   /// Throws a [SystemSolverException] if:
   ///   - The matrix is not square, or
+  ///   - The length of [knownValues] doesn't match the matrix size, or
+  ///   - The matrix or [knownValues] contain NaN or infinite values, or
+  ///   - The [precision] is negative, NaN or infinite, or
   ///   - The matrix is not symmetric.
   new({
     required super.matrix,

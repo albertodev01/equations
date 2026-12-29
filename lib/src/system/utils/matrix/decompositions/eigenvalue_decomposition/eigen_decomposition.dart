@@ -5,7 +5,8 @@ import 'package:equations/src/system/utils/matrix/decompositions/decomposition.d
 /// Eigendecomposition, also known as spectral decomposition, is a decomposition
 /// of a matrix A into a product `A = V x D x V^-1` where:
 ///
-///  - V is a square matrix whose i<sup>th</sup> column is the eigenvector of A;
+///  - V is a square matrix whose i<sup>th</sup> column is an eigenvector of the
+///    i<sup>th</sup> eigenvalue;
 ///  - D is the diagonal matrix whose diagonal elements are the corresponding
 ///    eigenvalues of A;
 ///  - V^-1 is the inverse of V.

@@ -10,7 +10,7 @@ import 'package:equations/src/system/utils/solver_utils.dart';
 /// solves the system using back substitution. This implementation uses
 /// partial pivoting to improve numerical stability: at each step, the rows are
 /// swapped so that the pivot is the element with the largest absolute value in
-/// its column (below the diagonal).
+/// its column (on or below the diagonal).
 ///
 /// ## When to Use
 ///
@@ -51,16 +51,24 @@ final class GaussianElimination extends SystemSolver {
   ///
   /// {@macro gaussian_elimination}
   ///
+  /// {@template gaussian_elimination_parameters}
   /// Parameters:
   ///   - [matrix] is the matrix containing the equations;
   ///   - [knownValues] is the vector with the known values;
   ///   - [precision] determines the tolerance for detecting singular matrices
   ///     (defaults to `1.0e-10`). A pivot is considered zero when its absolute
-  ///     value is at most `precision` times the largest absolute value in the
-  ///     matrix.
+  ///     value (the modulus, if complex) is at most `precision` times the
+  ///     largest absolute value in the matrix.
+  ///
+  /// Throws a [SystemSolverException] if:
+  ///   - The matrix is not square, or
+  ///   - The length of [knownValues] doesn't match the matrix size, or
+  ///   - The matrix or [knownValues] contain NaN or infinite values, or
+  ///   - The [precision] is negative, NaN or infinite.
   ///
   /// The [solve] method throws a [SystemSolverException] if the matrix is
   /// singular or nearly singular.
+  /// {@endtemplate}
   new({
     required super.matrix,
     required super.knownValues,

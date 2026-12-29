@@ -1,3 +1,9 @@
+## 7.5.0
+
+ - Added the `ComplexSystemSolver` types to solve systems of linear equations whose coefficients or known values are complex numbers. The direct solvers are `ComplexGaussianElimination`, `ComplexLUSolver` and `ComplexCholeskySolver` (for Hermitian positive-definite matrices), and the iterative solvers are `ComplexJacobiSolver`, `ComplexGaussSeidelSolver` and `ComplexSORSolver`
+ - Added `solveWithSteps` to all the iterative solvers, both real and complex. It returns the values after each step and whether the method converged, without throwing when it doesn't
+ - Added `ComplexMatrix.isHermitian` and `ComplexMatrix.conjugateTranspose`
+
 ## 7.4.0
 
  - Added `Complex.fromString` and `Complex.tryParse`, which parse a complex number in the `a + bi` form, such as `2 + 3i`, `-i` or `1/2 - 16/5i`. When the string is malformed, `fromString` throws a `ComplexException` and `tryParse` returns `null`

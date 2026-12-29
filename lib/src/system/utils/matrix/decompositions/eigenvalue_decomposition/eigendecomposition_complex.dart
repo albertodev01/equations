@@ -14,7 +14,7 @@ import 'package:equations/src/utils/math_utils.dart';
 ///
 ///  - **Hermitian matrices** (`A = A^H`): the Jacobi eigenvalue algorithm.
 ///    The eigenvalues are real and sorted in ascending order, `V` is unitary
-///    and `V^-1` is computed exactly as `V^H`.
+///    and `V^-1` is its conjugate transpose `V^H`.
 ///  - **Other matrices**: Householder reduction to Hessenberg form, followed
 ///    by the shifted QR algorithm to get the complex Schur form `T`. The
 ///    eigenvectors are computed by back substitution on `T`.
@@ -94,7 +94,7 @@ final class EigendecompositionComplex
       data: scaled,
     );
 
-    final [V, D, inverseV] = _isHermitian()
+    final [V, D, inverseV] = matrix.isHermitian()
         ? _hermitianDecomposition(scaled)
         : _schurDecomposition(scaled);
 
@@ -129,22 +129,6 @@ final class EigendecompositionComplex
   /// Divides both parts of [value] by the real number [divisor].
   static Complex _divide(Complex value, double divisor) =>
       Complex(value.real / divisor, value.imaginary / divisor);
-
-  /// Returns `true` if the matrix is equal to its conjugate transpose. This
-  /// implies that the diagonal is real.
-  bool _isHermitian() {
-    final n = matrix.rowCount;
-
-    for (var i = 0; i < n; i++) {
-      for (var j = i; j < n; j++) {
-        if (matrix(i, j) != matrix(j, i).conjugate()) {
-          return false;
-        }
-      }
-    }
-
-    return true;
-  }
 
   /// Computes the eigendecomposition of a Hermitian matrix with the cyclic
   /// Jacobi algorithm: unitary rotations are applied to zero the off-diagonal
@@ -274,7 +258,7 @@ final class EigendecompositionComplex
         .toList();
 
     final List<Complex> values;
-    if (_isHermitian()) {
+    if (matrix.isHermitian()) {
       final D = _hermitianDecomposition(scaled)[1];
       values = List<Complex>.generate(n, (i) => D(i, i));
     } else {

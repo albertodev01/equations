@@ -170,6 +170,51 @@ print(result); // [1.0000000000085585, 0.9999999999961493, 1.0000000000047482]
 print(sor.computeResidualNorm(result)); // 3.4011845726858726e-11
 ```
 
+The `solve` method of the iterative solvers throws a `SystemSolverException` when the method doesn't converge. Use `solveWithSteps` to get the values after each step, even when the method doesn't converge:
+
+```dart
+final jacobi = JacobiSolver(
+  matrix: RealMatrix.fromData(
+    rows: 2,
+    columns: 2,
+    data: const [
+      [4, 1],
+      [1, 2],
+    ],
+  ),
+  knownValues: [4, 4],
+  maxSteps: 3,
+);
+final (:steps, :converged) = jacobi.solveWithSteps();
+
+print(converged); // false (3 steps are not enough)
+
+// [1.0, 2.0]
+// [0.5, 1.5]
+// [0.625, 1.75]
+steps.forEach(print);
+```
+
+When some values of `A` or `b` are complex, use the subtypes of `ComplexSystemSolver`. They have the same features as the real ones: `ComplexGaussianElimination`, `ComplexLUSolver`, `ComplexCholeskySolver` (for Hermitian positive-definite matrices), `ComplexJacobiSolver`, `ComplexGaussSeidelSolver` and `ComplexSORSolver`.
+
+```dart
+final complexSolver = ComplexCholeskySolver(
+  matrix: ComplexMatrix.fromData(
+    rows: 2,
+    columns: 2,
+    data: const [
+      [Complex.fromReal(4), Complex(1, 1)],
+      [Complex(1, -1), Complex.fromReal(3)],
+    ],
+  ),
+  knownValues: const [Complex(3, 1), Complex(1, 2)],
+);
+
+print(complexSolver.matrix.isHermitian()); // true
+print(complexSolver.determinant()); // 10
+print(complexSolver.solve()); // approximately [1, 1i]
+```
+
 ## Systems of nonlinear equations
 
 Systems of `n` nonlinear equations in `n` unknowns are subtypes of `NonLinearSystem`. Write each equation as a function that must be zero, so that the system is `F(x) = 0`, and give the names of the variables and an initial guess (one value per variable, in the same order). The available solvers are:

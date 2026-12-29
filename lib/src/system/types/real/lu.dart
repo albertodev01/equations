@@ -61,13 +61,21 @@ final class LUSolver extends SystemSolver with RealMatrixUtils {
   ///
   /// {@macro lu_solver}
   ///
+  /// {@template lu_solver_parameters}
   /// Parameters:
   ///   - [matrix] is the matrix containing the equations;
   ///   - [knownValues] is the vector with the known values;
   ///   - [precision] determines the tolerance for detecting singular matrices
   ///     (defaults to `1.0e-10`). An element on the diagonal of `U` is
-  ///     considered zero when its absolute value is at most `precision` times
-  ///     the largest absolute value in the matrix.
+  ///     considered zero when its absolute value (the modulus, if complex)
+  ///     is at most `precision` times the largest absolute value in the matrix.
+  ///
+  /// Throws a [SystemSolverException] if:
+  ///   - The matrix is not square, or
+  ///   - The length of [knownValues] doesn't match the matrix size, or
+  ///   - The matrix or [knownValues] contain NaN or infinite values, or
+  ///   - The [precision] is negative, NaN or infinite.
+  /// {@endtemplate}
   new({
     required super.matrix,
     required super.knownValues,
@@ -122,17 +130,19 @@ final class LUSolver extends SystemSolver with RealMatrixUtils {
   @override
   List<double> solve() => solveFor(knownValues);
 
+  /// {@template lu_solver_solve_for}
   /// Solves the system `Ax = b`, where `A` is [matrix] and `b` is
   /// [knownValues], and returns the `x` vector.
   ///
   /// The LU factorization of [matrix] is computed only once, so calling this
   /// method many times with different known values is much faster than
-  /// creating a new [LUSolver] for each of them.
+  /// creating a new solver for each of them.
   ///
   /// Throws a [SystemSolverException] if:
   ///   - The length of [knownValues] is not [size], or
   ///   - [knownValues] contains NaN or infinite values, or
   ///   - The matrix is singular or nearly singular.
+  /// {@endtemplate}
   List<double> solveFor(List<double> knownValues) {
     if (knownValues.length != size) {
       throw const SystemSolverException(

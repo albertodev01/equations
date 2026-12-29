@@ -6,8 +6,8 @@ import 'package:equations/src/system/utils/solver_utils.dart';
 /// (SOR) iterative method.
 ///
 /// A theorem due to Kahan (1958) shows that SOR fails to converge if `w` is not
-/// in the (0, 2) range. The optimal value of `w` depends on the spectral radius
-/// of the iteration matrix:
+/// in the (0, 2) range. Being in that range is not always enough to converge
+/// (see below). The value of `w` determines the behavior of the method:
 ///
 /// - For `w = 1`: SOR reduces to the Gauss-Seidel method
 /// - For `0 < w < 1`: Under-relaxation (slower convergence, more stable)
@@ -15,8 +15,10 @@ import 'package:equations/src/system/utils/solver_utils.dart';
 ///   the optimal value, slower when it's too large)
 ///
 /// The method is guaranteed to converge for any `w` in (0, 2) if the matrix is
-/// symmetric positive-definite. The elements on the main diagonal must not be
-/// zero, because every step divides by them.
+/// symmetric positive-definite. If the matrix is strictly diagonally dominant,
+/// convergence is guaranteed for `0 < w <= 1`, while larger values may fail.
+/// The elements on the main diagonal must not be zero, because every step
+/// divides by them.
 ///
 /// ## When to use
 ///
@@ -55,6 +57,7 @@ final class SORSolver extends SystemSolver {
   ///
   /// {@macro sor_solver}
   ///
+  /// {@template sor_solver_parameters}
   /// Parameters:
   ///   - [matrix] is the matrix containing the equations;
   ///   - [knownValues] is the vector with the known values;
@@ -66,8 +69,9 @@ final class SORSolver extends SystemSolver {
   ///
   /// The [solve] method stops when the largest change of a component between
   /// two steps is at most `precision * max(1, m)`, where `m` is the largest
-  /// absolute value of a component. It throws a [SystemSolverException] if
-  /// the method diverges or doesn't converge within [maxSteps] steps.
+  /// absolute value (the modulus, if complex) of a component. It throws a
+  /// [SystemSolverException] if the method diverges or doesn't converge within
+  /// [maxSteps] steps.
   ///
   /// Throws a [SystemSolverException] if:
   ///   - The matrix is not square, or
@@ -75,7 +79,9 @@ final class SORSolver extends SystemSolver {
   ///   - The matrix, [knownValues] or [x0] contain NaN or infinite values, or
   ///   - [w] is not in the (0, 2) range, or
   ///   - The matrix has a zero on its main diagonal, or
+  ///   - The [precision] is negative, NaN or infinite, or
   ///   - [maxSteps] is smaller than 1.
+  /// {@endtemplate}
   new({
     required super.matrix,
     required super.knownValues,
@@ -90,33 +96,42 @@ final class SORSolver extends SystemSolver {
       );
     }
 
-    validateIterativeSolver(matrix: matrix, x0: this.x0, maxSteps: maxSteps);
+    validateIterativeSolver(
+      matrix: matrix,
+      x0: this.x0,
+      maxSteps: maxSteps,
+      zero: 0,
+      isFinite: (value) => value.isFinite,
+    );
   }
 
+  /// {@template sor_solver_w}
   /// The relaxation factor `w` (omega) that controls the convergence rate.
   ///
-  /// The value must be in the range (0, 2) for convergence:
+  /// The value must be in the (0, 2) range, because the method can't converge
+  /// otherwise:
   /// - `w = 1`: Equivalent to Gauss-Seidel method
   /// - `0 < w < 1`: Under-relaxation (slower but more stable)
   /// - `1 < w < 2`: Over-relaxation (faster when close to the optimal value)
   ///
-  /// The optimal value depends on the spectral radius of the iteration matrix.
+  /// The optimal value depends on the matrix. For some of them, such as the
+  /// symmetric (Hermitian, if complex) positive-definite tridiagonal ones, it's
+  /// `2 / (1 + sqrt(1 - r^2))`, where `r` is the spectral radius of the
+  /// iteration matrix of the Jacobi method.
+  /// {@endtemplate}
   final double w;
 
-  /// The initial vector `x`, needed to start the algorithm.
+  /// {@macro iterative_solver_x0}
   final List<double> x0;
 
-  /// The maximum number of iterations to be made by the algorithm.
-  ///
-  /// If the algorithm doesn't converge within this number of iterations,
-  /// [solve] throws a [SystemSolverException].
+  /// {@macro iterative_solver_max_steps}
   final int maxSteps;
 
   /// Returns whether the matrix is (weakly) diagonally dominant.
   ///
   /// See [SystemSolver.isDiagonallyDominant]. Strict diagonal dominance
-  /// guarantees that SOR converges with `w = 1` (the Gauss-Seidel method), but
-  /// not for every value of [w].
+  /// guarantees that SOR converges when `0 < w <= 1`, but not for every value
+  /// of [w].
   bool isDiagonallyDominant() => SystemSolver.isDiagonallyDominant(matrix);
 
   @override
@@ -146,13 +161,20 @@ final class SORSolver extends SystemSolver {
   );
 
   @override
-  List<double> solve() => sorIteration(
-    matrix: matrix,
-    knownValues: knownValues,
+  List<double> solve() => iterativeSolution(
     x0: x0,
-    w: w,
+    step: sorStep(matrix, knownValues, w),
     precision: precision,
     maxSteps: maxSteps,
     methodName: 'SOR method',
   );
+
+  /// {@macro iterative_solver_solve_with_steps}
+  ({List<List<double>> steps, bool converged}) solveWithSteps() =>
+      iterativeSteps(
+        x0: x0,
+        step: sorStep(matrix, knownValues, w),
+        precision: precision,
+        maxSteps: maxSteps,
+      );
 }

@@ -8,7 +8,8 @@ import 'package:equations/src/system/utils/solver_utils.dart';
 /// using various algorithms that manipulate the data of a matrix and a vector.
 ///
 /// System solvers of linear equations require the coefficients to be real
-/// numbers and there **must** be `n` equations in `n` unknowns.
+/// numbers and there **must** be `n` equations in `n` unknowns. If some values
+/// are complex, use the [ComplexSystemSolver] types.
 ///
 /// The coefficients of the various equations are put inside a square matrix,
 /// generally called `A`. The known values are represented by a vector, usually
@@ -44,6 +45,7 @@ abstract base class SystemSolver {
   ///
   /// {@macro systems_constructor_intro}
   ///
+  /// {@template system_solver_parameters}
   /// Parameters:
   ///   - [matrix] is the matrix with the equations (must be square);
   ///   - [knownValues] is the vector with the known values (must match matrix
@@ -55,6 +57,7 @@ abstract base class SystemSolver {
   ///   - The [knownValues] vector length doesn't match the matrix size, or
   ///   - The [matrix] or [knownValues] contain NaN or infinite values, or
   ///   - The [precision] is negative, NaN or infinite.
+  /// {@endtemplate}
   new({
     required this.matrix,
     required this.knownValues,
@@ -94,18 +97,23 @@ abstract base class SystemSolver {
     }
   }
 
+  /// {@template system_solver_matrix}
   /// The equations to be solved.
   ///
   /// This is the coefficient matrix `A` in the equation `Ax = b`. It must be
   /// a square matrix (same number of rows and columns).
+  /// {@endtemplate}
   final RealMatrix matrix;
 
+  /// {@template system_solver_known_values}
   /// The vector containing the known values of the equations.
   ///
   /// This is the vector `b` in the equation `Ax = b`. The length of this vector
   /// must match the number of rows (or columns) of the [matrix].
+  /// {@endtemplate}
   final List<double> knownValues;
 
+  /// {@template system_solver_precision}
   /// The algorithm accuracy.
   ///
   /// This value determines the precision required for convergence in iterative
@@ -118,6 +126,9 @@ abstract base class SystemSolver {
   /// solvers, a pivot is considered zero (so the matrix is singular or nearly
   /// singular) when its absolute value is at most `precision` times the
   /// largest absolute value in the matrix.
+  ///
+  /// The absolute value of a complex number is its modulus.
+  /// {@endtemplate}
   final double precision;
 
   @override
@@ -151,6 +162,7 @@ abstract base class SystemSolver {
   @override
   String toString() => matrix.toString();
 
+  /// {@template system_solver_to_string_augmented}
   /// Returns a string representation of the **augmented matrix** of this
   /// system.
   ///
@@ -178,6 +190,7 @@ abstract base class SystemSolver {
   /// This represents the system of equations:
   /// - `1x + 2y = 3`
   /// - `4x + 5y = 6`
+  /// {@endtemplate}
   String toStringAugmented() {
     final buffer = StringBuffer();
 
@@ -213,6 +226,7 @@ abstract base class SystemSolver {
     return buffer.toString();
   }
 
+  /// {@template system_solver_has_solution}
   /// Computes whether the system can be solved or not.
   ///
   /// A system can be solved (meaning that it has exactly ONE solution) if the
@@ -222,22 +236,27 @@ abstract base class SystemSolver {
   ///
   /// Returns `true` if the system has a unique solution, `false` otherwise.
   ///
-  /// The determinant is compared with zero exactly. Because of rounding, a
-  /// nearly singular matrix may have a tiny non-zero determinant, and the
-  /// determinant of a large matrix with small entries may underflow to zero.
+  /// The determinant is compared with zero exactly. Because of rounding, the
+  /// computed determinant of a singular matrix may be a tiny non-zero number,
+  /// and the determinant of a large matrix with small entries may underflow to
+  /// zero.
   /// The direct solvers don't use this method: their [solve] method throws a
   /// [SystemSolverException] when a pivot is negligible (see [precision]).
+  /// {@endtemplate}
   bool hasSolution() => matrix.determinant() != 0;
 
+  /// {@template system_solver_size}
   /// The dimension of the system (N equations in N unknowns).
   ///
   /// This is the number of equations (and unknowns) in the system. For a system
   /// with `n` equations in `n` unknowns, this returns `n`.
+  /// {@endtemplate}
   int get size => knownValues.length;
 
+  /// {@template system_solver_determinant}
   /// Computes the determinant of the associated matrix.
   ///
-  /// The determinant is a scalar value that can be computed from the elements
+  /// The determinant is a number that can be computed from the elements
   /// of a square matrix. It provides important information about the matrix:
   ///
   /// - If the determinant is zero, the matrix is singular (not invertible)
@@ -245,20 +264,24 @@ abstract base class SystemSolver {
   ///
   /// A non-zero determinant indicates that the system `Ax = b` has a unique
   /// solution. Use [hasSolution] to check if the system can be solved.
+  /// {@endtemplate}
   double determinant() => matrix.determinant();
 
+  /// {@template system_solver_solve}
   /// Solves the `Ax = b` equation and returns the `x` vector.
   ///
   /// This method uses the specific algorithm implemented by the concrete solver
   /// class to find the solution vector `x` that satisfies the equation
   /// `Ax = b`.
   ///
-  /// Returns a list of [double] values representing the solution vector `x`.
+  /// Returns a list with the values of the solution vector `x`.
   ///
   /// Throws a [SystemSolverException] if:
   ///   - The matrix is singular or nearly singular (direct methods), or
+  ///   - The matrix is not positive-definite (Cholesky method), or
   ///   - The algorithm diverges or doesn't converge within its maximum number
   ///     of steps (iterative methods).
+  /// {@endtemplate}
   ///
   /// Example:
   /// ```dart
@@ -276,14 +299,18 @@ abstract base class SystemSolver {
   /// ```
   List<double> solve();
 
+  /// {@template system_solver_residual_norm}
   /// Computes the residual norm of [solution].
   ///
   /// The residual is defined as `||Ax - b||` (the Euclidean norm), where `A` is
   /// the [matrix], `x` is [solution] and `b` is the [knownValues] vector. A
-  /// smaller residual indicates a better solution.
+  /// small residual means that [solution] almost satisfies the equations. If
+  /// the matrix is ill-conditioned, it may still be far from the exact
+  /// solution.
   ///
   /// Throws a [SystemSolverException] if the length of [solution] is not
   /// [size].
+  /// {@endtemplate}
   double computeResidualNorm(List<double> solution) {
     if (solution.length != size) {
       throw const SystemSolverException(
@@ -317,16 +344,21 @@ abstract base class SystemSolver {
     return scale * math.sqrt(squaredNorm);
   }
 
-  /// Checks if the matrix is (weakly) diagonally dominant.
+  /// {@template system_solver_is_diagonally_dominant}
+  /// Checks if the matrix, which must be square, is (weakly) diagonally
+  /// dominant.
   ///
   /// A matrix `A` is diagonally dominant if, for each row `i`:
   ///
   ///   `|a(i, i)| >= sum of |a(i, j)| for every j != i`
   ///
+  /// where `|z|` is the absolute value of `z` (the modulus, if it's complex).
+  ///
   /// Strict diagonal dominance (`>` in every row) guarantees that the Jacobi
   /// and Gauss-Seidel methods converge. Weak dominance alone doesn't: for
   /// example, the matrix `[[1, 1], [1, 1]]` is weakly diagonally dominant but
   /// singular.
+  /// {@endtemplate}
   static bool isDiagonallyDominant(RealMatrix matrix) {
     for (var i = 0; i < matrix.rowCount; ++i) {
       var rowSum = 0.0;
