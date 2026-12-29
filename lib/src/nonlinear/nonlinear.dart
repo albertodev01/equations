@@ -175,10 +175,10 @@ abstract base class NonLinear {
   ///
   /// ```dart
   /// const solver = Bisection(function: '1/x', a: -1, b: 2);
-  /// final (:converged, :residual, ...) = solver.solveWithStatus();
+  /// final status = solver.solveWithStatus();
   ///
-  /// print(converged); // true
-  /// print(residual > 1e9); // true
+  /// print(status.converged); // true
+  /// print(status.residual > 1e9); // true
   /// ```
   ///
   /// On the other hand, a small `residual` doesn't always mean that the last
