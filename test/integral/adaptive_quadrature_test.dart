@@ -302,6 +302,26 @@ void main() {
       });
     });
 
+    test('Throws when only the smoothness check finds a NaN', () {
+      // The function is 0 everywhere, except close to the additional point
+      // evaluated in the first subinterval, where it's NaN
+      const quadrature = AdaptiveQuadrature(
+        function: '0*sqrt(abs(x-0.05829005)-1e-6)',
+        lowerBound: 0,
+        upperBound: 1,
+      );
+      expect(
+        quadrature.integrate,
+        throwsA(
+          isA<NumericalIntegrationException>().having(
+            (e) => e.message,
+            'message',
+            startsWith('The function is not finite at'),
+          ),
+        ),
+      );
+    });
+
     group('maxEvaluations', () {
       AdaptiveQuadrature build(String function, [int? maxEvaluations]) =>
           AdaptiveQuadrature(
@@ -334,10 +354,10 @@ void main() {
 
       test('Throws only when more evaluations are needed', () {
         // Simpson's rule is exact for x^2, so nothing is split: 7 points for
-        // the initial subintervals and 3 more for each of the 6 subintervals
-        expectSame(build('x^2', 25), build('x^2'));
+        // the initial subintervals and 4 more for each of the 6 subintervals
+        expectSame(build('x^2', 31), build('x^2'));
 
-        for (final limit in [24, 7, 1, 0, -1]) {
+        for (final limit in [30, 7, 1, 0, -1]) {
           expect(build('x^2', limit).integrate, throwsLimit);
         }
       });
@@ -351,7 +371,7 @@ void main() {
       });
 
       test('The count restarts on every call', () {
-        final quadrature = build('x^2', 25)..integrate();
+        final quadrature = build('x^2', 31)..integrate();
         expect(quadrature.integrate, returnsNormally);
       });
 

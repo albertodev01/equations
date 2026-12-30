@@ -24,8 +24,10 @@ import 'package:equations/equations.dart';
 /// 1. computes two Simpson's rule approximations, one with a single step and
 ///    one with two steps;
 /// 2. compares their difference to a tolerance;
-/// 3. if the difference is small enough, accepts the two-step approximation,
-///    improved with Richardson extrapolation;
+/// 3. if the difference is small enough, evaluates the function at one more
+///    point to verify that it isn't oscillating between the others. If it
+///    isn't, accepts the two-step approximation, improved with Richardson
+///    extrapolation;
 /// 4. if not, splits the subinterval in half and applies the method to both
 ///    halves, each with half of the tolerance.
 ///
@@ -60,7 +62,7 @@ final class AdaptiveQuadrature extends NumericalIntegration {
   /// The maximum number of times that [integrate] can evaluate the function. If
   /// more evaluations are needed, it throws a [NumericalIntegrationException].
   ///
-  /// The algorithm always needs at least 25 evaluations, unless the bounds are
+  /// The algorithm always needs at least 31 evaluations, unless the bounds are
   /// equal. When this is `null`, which is the default value, there is no limit.
   final int? maxEvaluations;
 
@@ -76,6 +78,10 @@ final class AdaptiveQuadrature extends NumericalIntegration {
   /// The smallest relative tolerance of a subinterval. Halving the tolerance
   /// at every split stops here, at a few times the precision of a [double].
   static const _minimumRelativeTolerance = 1.0e-15;
+
+  /// How much larger than the minimum tolerance the error of the interpolating
+  /// polynomial can be.
+  static const _smoothnessFactor = 1.0e9;
 
   /// The points that split `[0, 1]` into the initial subintervals, which have
   /// different widths. They are the fractional parts of `k * phi`, for
@@ -103,6 +109,39 @@ final class AdaptiveQuadrature extends NumericalIntegration {
 
   @override
   int get hashCode => Object.hash(super.hashCode, maxEvaluations);
+
+  /// Whether the function agrees with the polynomial that interpolates its
+  /// [values] at five equally spaced points of `[a, b]`.
+  ///
+  /// When a function oscillates, these points can fall on the same phase of
+  /// different periods, which makes it look smooth. The function is compared
+  /// with the polynomial at another point, which isn't equally spaced.
+  static bool _isSmooth({
+    required double Function(double x) evaluate,
+    required double a,
+    required double b,
+    required (double, double, double, double, double) values,
+    required double tolerance,
+  }) {
+    // The position of the point, where [a] is -1 and [b] is 1: 1 - sqrt(2) / 2
+    const t = 0.29289321881345254;
+    const t2 = t * t;
+
+    final (f1, f2, f3, f4, f5) = values;
+    final h = b - a;
+    final x = (a + b) / 2 + t * h / 2;
+    final value = evaluate(x);
+    if (!value.isFinite) {
+      throw NumericalIntegrationException('The function is not finite at $x.');
+    }
+
+    // Lagrange polynomial with nodes at -1, -1/2, 0, 1/2 and 1
+    final ends = t * (4 * t2 - 1) * (f1 * (t - 1) + f5 * (t + 1)) / 6;
+    final middle = 4 / 3 * t * (t2 - 1) * (f2 * (2 * t - 1) + f4 * (2 * t + 1));
+    final center = f3 * (t2 - 1) * (4 * t2 - 1);
+
+    return ((value - (ends - middle + center)) * h).abs() <= tolerance;
+  }
 
   /// Uses the "adaptive quadrature" algorithm to evaluate the integral between
   /// [a] and [b], where [fa], [fb] and [fc] are the values of the function at
@@ -135,7 +174,14 @@ final class AdaptiveQuadrature extends NumericalIntegration {
 
     final difference = q2 - q1;
 
-    if (difference.abs() <= 15 * tolerance) {
+    if (difference.abs() <= 15 * tolerance &&
+        _isSmooth(
+          evaluate: evaluate,
+          a: a,
+          b: b,
+          values: (fa, fd, fc, fe, fb),
+          tolerance: _smoothnessFactor * minimumTolerance,
+        )) {
       final result = q2 + difference / 15;
 
       guesses.add(result);

@@ -340,6 +340,14 @@ OdeSolution adaptiveSolveWith(
         absoluteTolerance: solver.absoluteTolerance,
         maximumStepSize: interval.abs(),
       );
+  if (solver.initialStepSize == null) {
+    // The estimate doesn't know the resolution of the time, so it can be
+    // shorter than the shortest step allowed when the interval is long.
+    stepSize = math.max(
+      stepSize,
+      64 * _epsilon * math.max(time.abs(), interval.abs()),
+    );
+  }
   var attempts = 0;
   var rejected = false;
 

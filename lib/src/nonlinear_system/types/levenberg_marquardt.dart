@@ -100,6 +100,12 @@ final class LevenbergMarquardt extends NonLinearSystem {
         ).fold(0, (sum, value) => sum + value),
       );
 
+      if (!gradient.every((value) => value.isFinite)) {
+        throw NonlinearSystemException(
+          'The values of the functions at $point are too large.',
+        );
+      }
+
       if (damping < 0) {
         damping = _initialDamping(data, size);
       }
@@ -116,6 +122,19 @@ final class LevenbergMarquardt extends NonLinearSystem {
 
         if (direction == null ||
             NonLinearSystemUtils.euclideanNorm(direction) <= threshold) {
+          final longStep = _longNewtonStep(
+            jacobian: jacobian,
+            values: values,
+            point: point,
+            threshold: threshold,
+            residual: residual,
+          );
+          if (longStep != null) {
+            step = longStep;
+            damping *= 1 / 3;
+            break;
+          }
+
           final newton = _smallNewtonStep(
             jacobian: jacobian,
             values: values,
@@ -256,6 +275,42 @@ final class LevenbergMarquardt extends NonLinearSystem {
     }
 
     return direction;
+  }
+
+  /// The full Newton step, when it's longer than [threshold] and it reduces the
+  /// norm of the functions. The damping makes the steps too short when the
+  /// functions have very different scales.
+  ({List<double> point, List<double> values})? _longNewtonStep({
+    required RealMatrix jacobian,
+    required List<double> values,
+    required List<double> point,
+    required double threshold,
+    required double residual,
+  }) {
+    final List<double> direction;
+    try {
+      direction = NonLinearSystemUtils.newtonDirection(
+        jacobian: jacobian,
+        values: values,
+        point: point,
+      );
+    } on NonlinearSystemException {
+      return null;
+    }
+
+    if (NonLinearSystemUtils.euclideanNorm(direction) <= threshold) {
+      return null;
+    }
+
+    final next = List<double>.generate(
+      point.length,
+      (i) => point[i] + direction[i],
+    );
+    final nextValues = evaluateOn(next);
+
+    return NonLinearSystemUtils.euclideanNorm(nextValues) < residual
+        ? (point: next, values: nextValues)
+        : null;
   }
 
   /// Called when the damped step is too small to reduce `||F||`: returns the

@@ -1,7 +1,7 @@
 ## 7.5.1
 
  - Fixed `Cubic.solutions` and `Quartic.solutions`, which returned wrong roots when the coefficients had very different magnitudes. For example, two of the three roots of `1e-6x^3 + 1e6x^2 + x - 1` were wrong
- - Fixed `Cubic.solutions` when the constant term is zero. The root at zero is now exactly `0`, rather than a tiny number such as `-6.5e-173`
+ - Better output accuracy on extreme inputs
 
 ## 7.5.0
 

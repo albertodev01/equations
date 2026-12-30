@@ -5,6 +5,7 @@ import 'package:equations/src/algebraic/utils/algebraic_utils.dart';
 import 'package:equations/src/system/utils/matrix/decompositions/eigenvalue_decomposition/eigendecomposition_complex.dart';
 import 'package:equations/src/system/utils/matrix/decompositions/qr_decomposition/qr_complex_decomposition.dart';
 import 'package:equations/src/system/utils/matrix/decompositions/singular_value_decomposition/svd_complex.dart';
+import 'package:equations/src/utils/math_utils.dart';
 
 /// The machine epsilon of [double], which is the difference between 1 and the
 /// smallest [double] greater than 1.
@@ -606,6 +607,26 @@ base class ComplexMatrix extends Matrix<Complex> {
           .map((value) => Complex(value.real / scale, value.imaginary / scale))
           .toList(growable: false),
     );
+
+    // The discriminant of a Hermitian matrix is a sum of squares, so the
+    // eigenvalues are always real.
+    if (rowCount == 2 && isHermitian()) {
+      final [a, b, _, d] = scaled.toList();
+      final radius = hypot((a.real - d.real) / 2, b.abs());
+      final center = (a.real + d.real) / 2;
+
+      // Subtracting the radius would cancel the digits of the smallest value,
+      // which is computed from the determinant instead.
+      final largest = center < 0 ? center - radius : center + radius;
+      final determinant =
+          a.real * d.real - b.real * b.real - b.imaginary * b.imaginary;
+      final smallest = largest == 0 ? 0.0 : determinant / largest;
+      final values = center < 0 ? [smallest, largest] : [largest, smallest];
+
+      return values
+          .map((value) => Complex.fromReal(value * scale))
+          .toList(growable: false);
+    }
 
     return scaled
         .characteristicPolynomial()

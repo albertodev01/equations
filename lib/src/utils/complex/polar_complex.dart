@@ -62,16 +62,7 @@ final class PolarComplex implements Comparable<PolarComplex> {
   /// does. The angles are not considered.
   @override
   int compareTo(PolarComplex other) {
-    final thisValue = Complex.fromPolar(r: r, theta: phiRadians);
-    final otherValue = Complex.fromPolar(r: other.r, theta: other.phiRadians);
-
-    if (thisValue > otherValue) {
-      return 1;
-    }
-    if (thisValue < otherValue) {
-      return -1;
-    }
-    return 0;
+    return r.abs().compareTo(other.r.abs());
   }
 
   /// {@macro algebraic_deep_copy}

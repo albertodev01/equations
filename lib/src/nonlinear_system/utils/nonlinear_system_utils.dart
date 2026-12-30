@@ -47,11 +47,38 @@ abstract final class NonLinearSystemUtils {
       );
     }
 
+    // Equations and variables can have very different scales, which doesn't
+    // mean that the matrix is singular. The rows and the columns are scaled so
+    // that their largest element is 1 before looking for negligible pivots.
+    final n = jacobian.rowCount;
+    final data = jacobian.toList();
+    double largestOf(Iterable<double> items) {
+      final largest = items.fold<double>(0, (m, v) => math.max(m, v.abs()));
+      return largest == 0 ? 1 : largest;
+    }
+
+    final rowScales = List<double>.generate(
+      n,
+      (i) => largestOf(data.getRange(n * i, n * (i + 1))),
+    );
+    for (var k = 0; k < data.length; ++k) {
+      data[k] /= rowScales[k ~/ n];
+    }
+    final columnScales = List<double>.generate(
+      n,
+      (j) => largestOf(Iterable<double>.generate(n, (i) => data[n * i + j])),
+    );
+    for (var k = 0; k < data.length; ++k) {
+      data[k] /= columnScales[k % n];
+    }
+
     try {
-      return LUSolver(
-        matrix: jacobian,
-        knownValues: values.map((value) => -value).toList(),
+      final scaled = LUSolver(
+        matrix: RealMatrix.fromFlattenedData(rows: n, columns: n, data: data),
+        knownValues: List<double>.generate(n, (i) => -values[i] / rowScales[i]),
       ).solve();
+
+      return List<double>.generate(n, (j) => scaled[j] / columnScales[j]);
     } on SystemSolverException {
       throw NonlinearSystemException(
         'The Jacobian matrix at $point is singular, so the next step cannot be '

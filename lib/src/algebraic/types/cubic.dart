@@ -105,6 +105,14 @@ final class Cubic extends Algebraic {
       ];
     }
 
+    // Scaling can't avoid underflow when the roots are extremely far apart
+    if (AlgebraicUtils.splitIndex(super.coefficients, 1e-60) case final k?) {
+      return [
+        ...Algebraic.from(super.coefficients.sublist(0, k + 1)).solutions(),
+        ...Algebraic.from(super.coefficients.sublist(k)).solutions(),
+      ];
+    }
+
     final s = AlgebraicUtils.rootScale([b / a, c / a, d / a]);
     final coefficients = AlgebraicUtils.scaleCoefficients([a, b, c, d], s);
     final [sa, sb, sc, sd] = coefficients;

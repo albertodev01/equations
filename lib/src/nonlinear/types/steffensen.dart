@@ -100,7 +100,13 @@ final class Steffensen extends NonLinear {
         break;
       }
 
-      final gx = (evaluateOn(x + fx) / fx) - 1;
+      var gx = (evaluateOn(x + fx) / fx) - 1;
+
+      // f(x) is so small that x + f(x) can't be told apart from x, so the
+      // slope is estimated with a larger increment.
+      if (x + fx == x) {
+        gx = evaluateDerivativeOn(x);
+      }
 
       // Check for division by zero or invalid values when using gx
       if ((gx == 0) || !gx.isFinite) {
@@ -120,6 +126,9 @@ final class Steffensen extends NonLinear {
       ++n;
     }
 
-    return (guesses: guesses, converged: converged);
+    return (
+      guesses: guesses,
+      converged: converged && NonLinearUtils.isNearRoot(this, x),
+    );
   }
 }

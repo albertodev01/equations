@@ -391,9 +391,17 @@ final class ShootingMethod extends BvpSolver {
       'many solutions.',
     );
 
-    final columns = List<List<double>>.generate(n, (j) {
+    // When the values at the end are large, a small increment can be hidden by
+    // the errors of the initial value problems: a larger one is tried before
+    // concluding that the matrix is singular.
+    final largestEnd = endValues.fold<double>(
+      1,
+      (largest, value) => math.max(largest, value.abs()),
+    );
+
+    List<double> column(int j, double size) {
       final shifted = List<double>.of(guess);
-      shifted[j] += increment * math.max(guess[j].abs(), 1);
+      shifted[j] += increment * math.max(guess[j].abs(), size);
       final delta = shifted[j] - guess[j];
 
       final List<double> shiftedResiduals;
@@ -413,11 +421,16 @@ final class ShootingMethod extends BvpSolver {
       );
 
       if (changes.every((change) => !(change.abs() > accuracy))) {
+        if (size < largestEnd) {
+          return column(j, largestEnd);
+        }
         throw singular;
       }
 
       return changes.map((change) => change / delta).toList();
-    });
+    }
+
+    final columns = List<List<double>>.generate(n, (j) => column(j, 1));
 
     final jacobian = RealMatrix.fromFlattenedData(
       rows: n,

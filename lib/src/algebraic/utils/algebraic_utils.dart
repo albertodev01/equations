@@ -201,4 +201,39 @@ abstract final class AlgebraicUtils {
         )
         .toList(growable: false);
   }
+
+  /// When the roots have very different magnitudes, returns the index `k` such
+  /// that the first `k` roots (the largest ones) are the roots of the
+  /// polynomial with the coefficients from 0 to `k`, and the others are the
+  /// roots of the polynomial with the coefficients from `k` onwards. Returns
+  /// `null` when the roots can't be separated.
+  static int? splitIndex(List<Complex> coefficients, double ratio) {
+    double logSize(int from, int k) =>
+        (math.log(coefficients[from + k].abs()) -
+            math.log(coefficients[from].abs())) /
+        k;
+
+    var index = 0;
+    var largest = double.negativeInfinity;
+    for (var k = 1; k < coefficients.length; ++k) {
+      final size = logSize(0, k);
+      if (!coefficients[k].isZero && size >= largest) {
+        largest = size;
+        index = k;
+      }
+    }
+
+    if (index == 0 || index == coefficients.length - 1) {
+      return null;
+    }
+
+    var next = double.negativeInfinity;
+    for (var k = 1; k < coefficients.length - index; ++k) {
+      if (!coefficients[index + k].isZero) {
+        next = math.max(next, logSize(index, k));
+      }
+    }
+
+    return next - largest < math.log(ratio) ? index : null;
+  }
 }
