@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <meta name="viewport" content="width=device-width, height=device-height, initial-scale=1, user-scalable=no">
+  <meta name="description" content="API docs for the solveWithStatus method from the Chords class, for the Dart programming language.">
+  <title>solveWithStatus method - Chords class - equations library - Dart API</title>
+
+
+  
+  <link rel="preconnect" href="https://fonts.gstatic.com">
+  <link href="https://fonts.googleapis.com/css2?family=Roboto+Mono:ital,wght@0,300;0,400;0,500;0,700;1,400&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0" rel="stylesheet">
+  
+  <link rel="stylesheet" href="../../static-assets/github.css?v1">
+  <link rel="stylesheet" href="../../static-assets/styles.css?v1">
+  <link rel="icon" href="../../static-assets/favicon.png?v1">
+  
+</head>
+
+<body data-base-href="../../" data-using-base-href="false" class="light-theme">
+<div id="overlay-under-drawer"></div>
+<header id="title">
+  <span id="sidenav-left-toggle" class="material-symbols-outlined" role="button" tabindex="0">menu</span>
+  <ol class="breadcrumbs gt-separated dark hidden-xs">
+    <li><a href="../../index.html">equations</a></li>
+    <li><a href="../../equations/">equations.dart</a></li>
+    <li><a href="../../equations/Chords-class.html">Chords</a></li>
+    <li class="self-crumb">solveWithStatus method</li>
+  </ol>
+  <div class="self-name">solveWithStatus</div>
+  <form class="search navbar-right" role="search">
+    <input type="text" id="search-box" autocomplete="off" disabled class="form-control typeahead" placeholder="Loading search...">
+  </form>
+  <button class="toggle" id="theme-button" title="Toggle between light and dark mode" aria-label="Light and dark mode toggle">
+    <span id="dark-theme-button" class="material-symbols-outlined" aria-hidden="true">
+      dark_mode
+    </span>
+    <span id="light-theme-button" class="material-symbols-outlined" aria-hidden="true">
+      light_mode
+    </span>
+  </button>
+</header>
+<main>
+<div
+    id="dartdoc-main-content"
+    class="main-content"
+    data-above-sidebar="equations&#47;Chords-class-sidebar.html"
+    data-below-sidebar="">
+    <div>
+<h1><span class="kind-method">solveWithStatus</span> method 
+</h1></div>
+
+    <section class="multi-line-signature">
+      
+  <div>
+    <ol class="annotation-list">
+        <li>@<a href="https://api.flutter.dev/flutter/dart-core/override-constant.html">override</a></li>
+    </ol>
+  </div>
+<span class="returntype">(<span class="field">{<span class="type-annotation"><a href="https://api.flutter.dev/flutter/dart-core/bool-class.html">bool</a></span> <span class="field-name">converged</span>, </span><span class="field"><span class="type-annotation"><a href="https://api.flutter.dev/flutter/dart-core/double-class.html">double</a></span> <span class="field-name">convergence</span>, </span><span class="field"><span class="type-annotation"><a href="https://api.flutter.dev/flutter/dart-core/double-class.html">double</a></span> <span class="field-name">efficiency</span>, </span><span class="field"><span class="type-annotation"><a href="https://api.flutter.dev/flutter/dart-core/List-class.html">List</a><span class="signature">&lt;<wbr><span class="type-parameter"><a href="https://api.flutter.dev/flutter/dart-core/double-class.html">double</a></span>&gt;</span></span> <span class="field-name">guesses</span>, </span><span class="field"><span class="type-annotation"><a href="https://api.flutter.dev/flutter/dart-core/double-class.html">double</a></span> <span class="field-name">residual</span>}</span>)</span>
+<span class="name ">solveWithStatus</span>(<wbr>)
+
+      <div class="features"><span class="feature">override</span></div>
+
+    </section>
+    
+<section class="desc markdown">
+  <p>Runs the root-finding algorithm like <a href="../../equations/Chords/solve.html">solve</a>, and also tells whether it
+converged. In addition to the fields returned by <a href="../../equations/Chords/solve.html">solve</a>, the record has:</p>
+<ul>
+<li>
+<p>a <code>converged</code> named field, which is <code>true</code> when the algorithm reached
+the required <a href="../../equations/NonLinear/tolerance.html">tolerance</a> (or the best precision allowed by a <a href="https://api.flutter.dev/flutter/dart-core/double-class.html">double</a>,
+when the root is so large that <a href="../../equations/NonLinear/tolerance.html">tolerance</a> can't be reached) or found a
+point where the function is exactly zero. It is <code>false</code> when the
+algorithm stopped because of <a href="../../equations/NonLinear/maxSteps.html">maxSteps</a>;</p>
+</li>
+<li>
+<p>a <code>residual</code> named field, which is <code>|f(x)|</code> at the last guess. It can
+be <a href="https://api.flutter.dev/flutter/dart-core/double/nan-constant.html">double.nan</a> or infinite if the function isn't defined there, and
+it's <a href="https://api.flutter.dev/flutter/dart-core/double/nan-constant.html">double.nan</a> if there are no guesses.</p>
+</li>
+</ul>
+<p>An algorithm that converged has not always found a root. For example,
+<a href="../../equations/Bisection-class.html">Bisection</a> converges to <code>x = 0</code> in <code>1/x</code>, where the sign of the function
+changes but there is no root. In this case, <code>residual</code> is very large:</p>
+<pre class="language-dart"><code class="language-dart">const solver = Bisection(function: '1/x', a: -1, b: 2);
+final status = solver.solveWithStatus();
+
+print(status.converged); // true
+print(status.residual &gt; 1e9); // true
+</code></pre>
+<p>On the other hand, a small <code>residual</code> doesn't always mean that the last
+guess is close to a root, because the function can be almost flat.</p>
+<p>All the algorithms of this package know why they stopped. For other
+subclasses, the default implementation calls <a href="../../equations/Chords/solve.html">solve</a> and estimates
+<code>converged</code>: it is <code>true</code> when the last two guesses differ by less than
+<a href="../../equations/NonLinear/tolerance.html">tolerance</a> or when <code>residual</code> is smaller than <a href="../../equations/NonLinear/tolerance.html">tolerance</a>. Override this
+method to return the exact value.</p>
+<p>Throws the same exceptions as <a href="../../equations/Chords/solve.html">solve</a>.</p>
+</section>
+
+
+    
+<section class="summary source-code" id="source">
+  <h2><span>Implementation</span></h2>
+  <pre class="language-dart"><code class="language-dart">@override
+({
+  List&lt;double&gt; guesses,
+  double convergence,
+  double efficiency,
+  bool converged,
+  double residual,
+})
+solveWithStatus() =&gt; NonLinearUtils.statusOf(this, _findRoot());</code></pre>
+</section>
+
+
+  </div> <!-- /.main-content -->
+  <div id="dartdoc-sidebar-left" class="sidebar sidebar-offcanvas-left">
+    <!-- The search input and breadcrumbs below are only responsively visible at low resolutions. -->
+<header id="header-search-sidebar" class="hidden-l">
+  <form class="search-sidebar" role="search">
+    <input type="text" id="search-sidebar" autocomplete="off" disabled class="form-control typeahead" placeholder="Loading search...">
+  </form>
+</header>
+<ol class="breadcrumbs gt-separated dark hidden-l" id="sidebar-nav">
+    <li><a href="../../index.html">equations</a></li>
+    <li><a href="../../equations/">equations</a></li>
+    <li><a href="../../equations/Chords-class.html">Chords</a></li>
+    <li class="self-crumb">solveWithStatus method</li>
+</ol>
+
+    <h5>Chords class</h5>
+    <div id="dartdoc-sidebar-left-content"></div>
+  </div><!--/.sidebar-offcanvas-->
+  <div id="dartdoc-sidebar-right" class="sidebar sidebar-offcanvas-right">
+</div><!--/.sidebar-offcanvas-->
+</main>
+<footer>
+  <span class="no-break">
+    equations
+      7.5.1
+  </span>
+  
+</footer>
+
+
+<script src="../../static-assets/highlight.pack.js?v1"></script>
+<script src="../../static-assets/docs.dart.js"></script>
+
+</body>
+</html>
+
