@@ -156,6 +156,9 @@ final class Secant extends NonLinear {
       }
     }
 
-    return (guesses: guesses, converged: converged);
+    return (
+      guesses: guesses,
+      converged: converged && NonLinearUtils.isNearRoot(this, xCurr),
+    );
   }
 }

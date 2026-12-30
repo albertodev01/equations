@@ -1,3 +1,8 @@
+## 7.5.1
+
+ - Fixed `Cubic.solutions` and `Quartic.solutions`, which returned wrong roots when the coefficients had very different magnitudes. For example, two of the three roots of `1e-6x^3 + 1e6x^2 + x - 1` were wrong
+ - Better output accuracy on extreme inputs
+
 ## 7.5.0
 
  - Added the `ComplexSystemSolver` types to solve systems of linear equations whose coefficients or known values are complex numbers. The direct solvers are `ComplexGaussianElimination`, `ComplexLUSolver` and `ComplexCholeskySolver` (for Hermitian positive-definite matrices), and the iterative solvers are `ComplexJacobiSolver`, `ComplexGaussSeidelSolver` and `ComplexSORSolver`

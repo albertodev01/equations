@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:equations/equations.dart';
 
 /// {@template newton_interpolation}
@@ -57,6 +59,9 @@ base class NewtonInterpolation extends Interpolation {
 
   /// Relative tolerance used to decide whether the nodes are equally spaced.
   static const _spacingTolerance = 1.0e-9;
+
+  /// The machine epsilon of [double].
+  static const _epsilon = 2.220446049250313e-16;
 
   /// When true, the algorithm uses forward differences.
   /// When false, the algorithm uses backward differences.
@@ -120,7 +125,11 @@ base class NewtonInterpolation extends Interpolation {
       );
     }
 
-    final tolerance = _spacingTolerance * stepSize.abs();
+    // The x values are rounded, so their differences are only accurate up to a
+    // few units in the last place of the largest one.
+    final largest = math.max(nodes.first.x.abs(), nodes.last.x.abs());
+    final rounding = math.min(4 * _epsilon * largest, 1.0e-3 * stepSize.abs());
+    final tolerance = _spacingTolerance * stepSize.abs() + rounding;
 
     for (var i = 2; i < nodes.length; i++) {
       final currentStep = nodes[i].x - nodes[i - 1].x;
@@ -133,7 +142,8 @@ base class NewtonInterpolation extends Interpolation {
       }
     }
 
-    return stepSize;
+    // Averaging over the whole interval reduces the rounding error of a step
+    return (nodes.last.x - nodes.first.x) / (nodes.length - 1);
   }
 
   /// Evaluates Newton's forward or backward difference formula.

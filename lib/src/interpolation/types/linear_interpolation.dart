@@ -36,6 +36,10 @@ base class LinearInterpolation extends Interpolation {
       );
     }
 
+    if (x == node2.x) {
+      return node2.y;
+    }
+
     return node1.y +
         (node2.y - node1.y) * ((x - node1.x) / (node2.x - node1.x));
   }

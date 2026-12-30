@@ -107,6 +107,11 @@ base class PolynomialInterpolation extends Interpolation {
       }
     }
 
+    // The weights only matter up to a common factor. Dividing the differences
+    // by a quarter of the width of the interval avoids overflow and underflow.
+    final xValues = nodes.map((node) => node.x);
+    final scale = (xValues.reduce(max) - xValues.reduce(min)) / 4;
+
     var numerator = 0.0;
     var denominator = 0.0;
 
@@ -114,11 +119,11 @@ base class PolynomialInterpolation extends Interpolation {
       var weight = 1.0;
       for (var j = 0; j < nodes.length; j++) {
         if (i != j) {
-          weight /= nodes[i].x - nodes[j].x;
+          weight /= (nodes[i].x - nodes[j].x) / scale;
         }
       }
 
-      final term = weight / (x - nodes[i].x);
+      final term = weight / ((x - nodes[i].x) / scale);
       numerator += term * nodes[i].y;
       denominator += term;
     }

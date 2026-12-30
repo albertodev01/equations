@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:equations/equations.dart';
 import 'package:equations/src/nonlinear_system/utils/jacobian.dart';
 import 'package:equations/src/ode/utils/butcher_tableau.dart';
@@ -46,6 +48,18 @@ LinearSolver? shiftedJacobianSolver({
     return null;
   }
 
+  // Scaling the rows, so that a large difference between the time scales of
+  // the variables isn't mistaken for a singular matrix.
+  final scales = List<double>.generate(n, (i) {
+    final largest = data
+        .getRange(n * i, n * (i + 1))
+        .fold<double>(0, (current, value) => math.max(current, value.abs()));
+    return largest == 0 ? 1 : largest;
+  });
+  for (var k = 0; k < data.length; ++k) {
+    data[k] /= scales[k ~/ n];
+  }
+
   final solver = LUSolver(
     matrix: RealMatrix.fromFlattenedData(rows: n, columns: n, data: data),
     knownValues: List<double>.filled(n, 0),
@@ -57,5 +71,7 @@ LinearSolver? shiftedJacobianSolver({
     return null;
   }
 
-  return solver.solveFor;
+  return (knownValues) => solver.solveFor(
+    List<double>.generate(n, (i) => knownValues[i] / scales[i]),
+  );
 }

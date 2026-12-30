@@ -97,15 +97,28 @@ final class Cubic extends Algebraic {
 
   @override
   List<Complex> solutions() {
+    // Special case: d = 0, so the equation is x(ax^2 + bx + c) = 0
+    if (d.isZero) {
+      return [
+        const Complex.zero(),
+        ...Quadratic(a: a, b: b, c: c).solutions(),
+      ];
+    }
+
+    // Scaling can't avoid underflow when the roots are extremely far apart
+    if (AlgebraicUtils.splitIndex(super.coefficients, 1e-60) case final k?) {
+      return [
+        ...Algebraic.from(super.coefficients.sublist(0, k + 1)).solutions(),
+        ...Algebraic.from(super.coefficients.sublist(k)).solutions(),
+      ];
+    }
+
     final s = AlgebraicUtils.rootScale([b / a, c / a, d / a]);
     final coefficients = AlgebraicUtils.scaleCoefficients([a, b, c, d], s);
     final [sa, sb, sc, sd] = coefficients;
 
     final List<Complex> roots;
-    if (sc.isZero && sd.isZero) {
-      // Special case: c = d = 0, so ay^3 + by^2 = y^2(ay + b) = 0
-      roots = [const Complex.zero(), const Complex.zero(), -sb / sa];
-    } else if (sb.isZero && sc.isZero) {
+    if (sb.isZero && sc.isZero) {
       // Special case: b = c = 0, so ay^3 + d = 0
       roots = _solvePureCubic(sa, sd);
     } else {
@@ -113,12 +126,9 @@ final class Cubic extends Algebraic {
       roots = _solveGeneralCubic(sa, sb, sc, sd);
     }
 
-    return AlgebraicUtils.durandKerner(
+    return AlgebraicUtils.refineRoots(
       coefficients,
       roots,
-      precision: 4 * AlgebraicUtils.epsilon,
-      maxSteps: _refinementSteps,
-      minGuessDistance: _minGuessDistance,
     ).map((y) => y * Complex.fromReal(s)).toList(growable: false);
   }
 
@@ -136,14 +146,6 @@ final class Cubic extends Algebraic {
   /// magnitudes adding up to [scale], is zero up to rounding errors.
   static bool _isNegligible(Complex value, double scale) =>
       value.abs() <= _relativeTolerance * scale;
-
-  /// The maximum number of Durand-Kerner steps used to refine the roots given
-  /// by the formula. The roots usually stop changing after 1 or 2 steps.
-  static const _refinementSteps = 10;
-
-  /// The distance used to separate two equal roots of the formula, which are
-  /// moved apart when they are not accurate.
-  static const _minGuessDistance = 1.0e-6;
 
   /// Solves _ax^3 + d = 0_, whose roots are the three cube roots of _-d/a_.
   static List<Complex> _solvePureCubic(Complex a, Complex d) {

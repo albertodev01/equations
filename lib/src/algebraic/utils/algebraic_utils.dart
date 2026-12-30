@@ -22,7 +22,10 @@ abstract final class AlgebraicUtils {
   /// The iteration stops when every correction is at most `precision * |z_i|`,
   /// or after [maxSteps] steps. When all the [coefficients] are real, the
   /// imaginary parts that are only due to rounding errors are then removed.
-  static List<Complex> durandKerner(
+  ///
+  /// The returned `converged` value is `false` when the iteration was stopped
+  /// by [maxSteps]. In this case, the returned `roots` may not be accurate.
+  static ({List<Complex> roots, bool converged}) durandKerner(
     List<Complex> coefficients,
     List<Complex> roots, {
     required double precision,
@@ -112,7 +115,41 @@ abstract final class AlgebraicUtils {
       }
     }
 
-    return current;
+    return (roots: current, converged: converged);
+  }
+
+  /// The maximum number of steps used by [refineRoots]. The roots given by a
+  /// closed-form formula usually stop changing after 1 or 2 steps.
+  static const _refinementSteps = 10;
+
+  /// The distance used by [refineRoots] to separate two equal roots, which are
+  /// moved apart when they are not accurate.
+  static const _minGuessDistance = 1.0e-6;
+
+  /// Refines the [roots] given by a closed-form formula for the polynomial with
+  /// the given [coefficients] (starting from the highest degree).
+  ///
+  /// When the roots have very different magnitudes, the rounding errors of the
+  /// formula can be larger than the smallest roots. The formula is then a bad
+  /// starting point: the iteration needs many steps or, when all the values are
+  /// real but some roots are complex, it never converges. If the [roots] don't
+  /// converge quickly, they are discarded and [GenericAlgebraic] solves the
+  /// equation from its own starting points.
+  static List<Complex> refineRoots(
+    List<Complex> coefficients,
+    List<Complex> roots,
+  ) {
+    final refined = durandKerner(
+      coefficients,
+      roots,
+      precision: 4 * epsilon,
+      maxSteps: _refinementSteps,
+      minGuessDistance: _minGuessDistance,
+    );
+
+    return refined.converged
+        ? refined.roots
+        : GenericAlgebraic(coefficients: coefficients).solutions();
   }
 
   /// Returns the power of 2 that is closest to [value] (which must be positive
@@ -163,5 +200,40 @@ abstract final class AlgebraicUtils {
           ),
         )
         .toList(growable: false);
+  }
+
+  /// When the roots have very different magnitudes, returns the index `k` such
+  /// that the first `k` roots (the largest ones) are the roots of the
+  /// polynomial with the coefficients from 0 to `k`, and the others are the
+  /// roots of the polynomial with the coefficients from `k` onwards. Returns
+  /// `null` when the roots can't be separated.
+  static int? splitIndex(List<Complex> coefficients, double ratio) {
+    double logSize(int from, int k) =>
+        (math.log(coefficients[from + k].abs()) -
+            math.log(coefficients[from].abs())) /
+        k;
+
+    var index = 0;
+    var largest = double.negativeInfinity;
+    for (var k = 1; k < coefficients.length; ++k) {
+      final size = logSize(0, k);
+      if (!coefficients[k].isZero && size >= largest) {
+        largest = size;
+        index = k;
+      }
+    }
+
+    if (index == 0 || index == coefficients.length - 1) {
+      return null;
+    }
+
+    var next = double.negativeInfinity;
+    for (var k = 1; k < coefficients.length - index; ++k) {
+      if (!coefficients[index + k].isZero) {
+        next = math.max(next, logSize(index, k));
+      }
+    }
+
+    return next - largest < math.log(ratio) ? index : null;
   }
 }

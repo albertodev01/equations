@@ -255,26 +255,21 @@ final class GenericAlgebraic extends Algebraic {
     final zeroRoots = coefficients.reversed.takeWhile((c) => c.isZero).length;
     final reduced = coefficients.sublist(0, coefficients.length - zeroRoots);
     final m = n - zeroRoots;
-    final leadingCoefficient = coefficients.first;
+
+    final sortedGuess = List<Complex>.of(initialGuess)
+      ..sort((a, b) => b.abs().compareTo(a.abs()));
 
     final roots = m == 0
         ? const <Complex>[]
+        : initialGuess.isEmpty
+        ? _solve(reduced)
         : AlgebraicUtils.durandKerner(
             reduced,
-            initialGuess.isNotEmpty
-                ? (List<Complex>.of(initialGuess)
-                        ..sort((a, b) => b.abs().compareTo(a.abs())))
-                      .take(m)
-                      .toList(growable: false)
-                : _startingPoints(
-                    reduced
-                        .map((c) => c / leadingCoefficient)
-                        .toList(growable: false),
-                  ),
+            sortedGuess.take(m).toList(growable: false),
             precision: precision,
             maxSteps: maxSteps,
             minGuessDistance: minGuessDistance,
-          );
+          ).roots;
 
     // Sort the roots so that the output order doesn't depend on the order of
     // the starting points. Real parts that only differ by rounding errors (as
@@ -289,6 +284,34 @@ final class GenericAlgebraic extends Algebraic {
       }
       return a.imaginary.compareTo(b.imaginary);
     });
+  }
+
+  /// Approximates the roots of a polynomial whose first and last coefficients
+  /// are not zero. The variable is scaled so that the roots are close to 1,
+  /// otherwise the powers of the roots could overflow or underflow.
+  List<Complex> _solve(List<Complex> polynomial) {
+    if (AlgebraicUtils.splitIndex(polynomial, 1e-20) case final k?) {
+      return [
+        ..._solve(polynomial.sublist(0, k + 1)),
+        ..._solve(polynomial.sublist(k)),
+      ];
+    }
+
+    final leading = polynomial.first;
+    final s = AlgebraicUtils.rootScale(
+      polynomial.skip(1).map((c) => c / leading).toList(growable: false),
+    );
+    final scaled = AlgebraicUtils.scaleCoefficients(polynomial, s);
+
+    return AlgebraicUtils.durandKerner(
+      scaled,
+      _startingPoints(
+        scaled.map((c) => c / scaled.first).toList(growable: false),
+      ),
+      precision: precision,
+      maxSteps: maxSteps,
+      minGuessDistance: minGuessDistance,
+    ).roots.map((root) => root * Complex.fromReal(s)).toList(growable: false);
   }
 
   /// Generates [degree] starting points for the Durand-Kerner iteration using

@@ -74,19 +74,44 @@ final class Quadratic extends Algebraic {
 
   @override
   List<Complex> solutions() {
+    final isFinite = a.abs().isFinite && b.abs().isFinite && c.abs().isFinite;
+    if (!isFinite) {
+      const nan = Complex(double.nan, double.nan);
+      return const [nan, nan];
+    }
+
     // Special case when b = 0 -> x = +/- sqrt(-c/a)
     if (b.isZero) {
-      final sqrtTerm = (-c / a).sqrt();
+      final ratio = -c / a;
+      final sqrtTerm = ratio.abs().isFinite
+          ? ratio.sqrt()
+          : (-c).sqrt() / a.sqrt();
       return <Complex>[sqrtTerm, -sqrtTerm];
     }
 
     // The roots are x = -h +/- s, where h = b/2a and s = sqrt(h^2 - c/a).
-    final h = b / (const Complex.fromReal(2) * a);
-    final product = c / a;
+    // Dividing by 2 at the end, because 2a could overflow.
+    final h = b / a / const Complex.fromReal(2);
+    if (!h.abs().isFinite) {
+      return [-c / b, -h];
+    }
 
-    final m = AlgebraicUtils.powerOfTwo(max(h.abs(), sqrt(product.abs())));
+    // c/a is only split in more divisions when it overflows
+    final product = c / a;
+    final isProductFinite = product.abs().isFinite;
+    final size = max(
+      h.abs(),
+      isProductFinite ? sqrt(product.abs()) : sqrt(c.abs()) / sqrt(a.abs()),
+    );
+    if (size == 0) {
+      return const [Complex.zero(), Complex.zero()];
+    }
+
+    final m = AlgebraicUtils.powerOfTwo(size);
     final scaledH = h / Complex.fromReal(m);
-    final v = product / Complex.fromReal(m) / Complex.fromReal(m);
+    final v = isProductFinite
+        ? product / Complex.fromReal(m) / Complex.fromReal(m)
+        : c / Complex.fromReal(m) / a / Complex.fromReal(m);
     final scaledS = (scaledH * scaledH - v).sqrt();
     final s = scaledS * Complex.fromReal(m);
 
@@ -95,7 +120,7 @@ final class Quadratic extends Algebraic {
         scaledH.real * scaledS.real + scaledH.imaginary * scaledS.imaginary >=
         0;
     final largest = sameDirection ? -h - s : -h + s;
-    final smallest = product / largest;
+    final smallest = isProductFinite ? product / largest : c / largest / a;
 
     // Return the roots in the -h + s, -h - s order.
     return sameDirection ? [smallest, largest] : [largest, smallest];

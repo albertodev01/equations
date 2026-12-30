@@ -155,6 +155,14 @@ final class Quartic extends Algebraic {
       ];
     }
 
+    // Scaling can't avoid underflow when the roots are extremely far apart
+    if (AlgebraicUtils.splitIndex(super.coefficients, 1e-60) case final k?) {
+      return [
+        ...Algebraic.from(super.coefficients.sublist(0, k + 1)).solutions(),
+        ...Algebraic.from(super.coefficients.sublist(k)).solutions(),
+      ];
+    }
+
     final s = AlgebraicUtils.rootScale([b / a, c / a, d / a, e / a]);
     final coefficients = AlgebraicUtils.scaleCoefficients([
       const Complex.fromReal(1),
@@ -165,22 +173,11 @@ final class Quartic extends Algebraic {
     ], s);
     final [_, fb, fc, fd, fe] = coefficients;
 
-    return AlgebraicUtils.durandKerner(
+    return AlgebraicUtils.refineRoots(
       coefficients,
       _solveMonic(fb, fc, fd, fe),
-      precision: 4 * AlgebraicUtils.epsilon,
-      maxSteps: _refinementSteps,
-      minGuessDistance: _minGuessDistance,
     ).map((y) => y * Complex.fromReal(s)).toList(growable: false);
   }
-
-  /// The maximum number of Durand-Kerner steps used to refine the roots given
-  /// by the formula. The roots usually stop changing after 1 or 2 steps.
-  static const _refinementSteps = 10;
-
-  /// The distance used to separate two equal roots of the formula, which are
-  /// moved apart when they are not accurate.
-  static const _minGuessDistance = 1.0e-6;
 
   /// Solves _x^4 + Bx^3 + Cx^2 + Dx + E = 0_ with the closed-form formula,
   /// where [fb], [fc], [fd] and [fe] are the coefficients B, C, D and E.

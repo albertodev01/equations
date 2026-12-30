@@ -92,4 +92,18 @@ abstract final class NonLinearUtils {
       );
     }
   }
+
+  /// Whether the Newton step at [x] is small too. A short step of a method that
+  /// estimates the slope between two distant points doesn't imply that [x] is
+  /// close to a root.
+  static bool isNearRoot(NonLinear method, double x) {
+    final fx = method.evaluateOn(x);
+    if (fx == 0) {
+      return true;
+    }
+
+    final step = (fx / method.evaluateDerivativeOn(x)).abs();
+    return step <= math.sqrt(method.tolerance) * math.max(1, x.abs()) ||
+        (!step.isFinite && fx.abs() < method.tolerance);
+  }
 }
