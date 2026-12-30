@@ -274,7 +274,7 @@ final class GenericAlgebraic extends Algebraic {
             precision: precision,
             maxSteps: maxSteps,
             minGuessDistance: minGuessDistance,
-          );
+          ).roots;
 
     // Sort the roots so that the output order doesn't depend on the order of
     // the starting points. Real parts that only differ by rounding errors (as

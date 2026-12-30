@@ -46,7 +46,7 @@ void _expectBackwardStable(Algebraic polynomial) {
     expect(
       _backwardError(polynomial, root),
       lessThanOrEqualTo(2 * n * _epsilon),
-      reason: '$root',
+      reason: 'Root $root of ${polynomial.coefficients}',
     );
   }
 }
@@ -391,6 +391,88 @@ void main() {
       );
     });
 
+    // The expected roots of the following tests were computed with 120 digits,
+    // independently of this package
+    test('Cubic with a dominant x^2 term and small real roots', () {
+      const expected = [
+        Complex.fromReal(-1000000000000),
+        Complex.fromReal(-0.0010005001249999926),
+        Complex.fromReal(0.0009995001249999916),
+      ];
+
+      _expectRoots(
+        Algebraic.fromReal([1.0e-6, 1.0e6, 1, -1]).solutions(),
+        expected,
+      );
+      // The same equation, multiplied by 1e6
+      _expectRoots(
+        Algebraic.fromReal([1, 1.0e12, 1.0e6, -1.0e6]).solutions(),
+        expected,
+      );
+    });
+
+    test('Cubic with a dominant x^2 term and small complex roots', () {
+      _expectRoots(
+        Algebraic.fromReal([1.0e-6, 1.0e6, 1, 1]).solutions(),
+        const [
+          Complex.fromReal(-1000000000000),
+          Complex(-4.999999999995e-7, 0.0009999998749999923),
+          Complex(-4.999999999995e-7, -0.0009999998749999923),
+        ],
+      );
+    });
+
+    test('Quartic with a dominant x^3 term and small roots', () {
+      _expectRoots(
+        Algebraic.fromReal([1.0e-8, 1.0e6, 1, 0, -1]).solutions(),
+        const [
+          Complex.fromReal(-100000000000000),
+          Complex(-0.005000333338888765, 0.008660254028221669),
+          Complex(-0.005000333338888765, -0.008660254028221669),
+          Complex.fromReal(0.009999666677777531),
+        ],
+      );
+    });
+
+    test('Quartic with coefficients between 1e-9 and 1e7', () {
+      _expectRoots(
+        Algebraic.fromReal([
+          1.4066338501464276e-9,
+          -16236269.734238692,
+          19.7498618208237,
+          7.903048831900494e-8,
+          -0.00017828680370346648,
+        ]).solutions(),
+        const [
+          Complex.fromReal(11542641130489310),
+          Complex.fromReal(-0.00022186363913709583),
+          Complex(0.00011154002151838297, 0.0001924893994461723),
+          Complex(0.00011154002151838297, -0.0001924893994461723),
+        ],
+      );
+    });
+
+    test('Zero roots of a cubic are exact', () {
+      // x(x + 2)(x + 4)
+      _expectRoots(Algebraic.fromReal([1, 6, 8, 0]).solutions(), const [
+        Complex.zero(),
+        Complex.fromReal(-2),
+        Complex.fromReal(-4),
+      ]);
+      // x(x - 2i)(x + 2i)
+      _expectRoots(Algebraic.fromReal([1, 0, 4, 0]).solutions(), const [
+        Complex.zero(),
+        Complex(0, 2),
+        Complex(0, -2),
+      ]);
+      // x^2 (x + 3)
+      _expectRoots(Algebraic.fromReal([1, 3, 0, 0]).solutions(), const [
+        Complex.zero(),
+        Complex.zero(),
+        Complex.fromReal(-3),
+      ]);
+    });
+
     test('Exact multiple roots stay exact', () {
       expect(
         Algebraic.fromReal([1, -3, 3, -1]).solutions(),
@@ -421,6 +503,29 @@ void main() {
                   ),
                 ),
                 Complex(random.nextDouble() + 0.5, random.nextDouble() - 0.5),
+              ),
+            ),
+          );
+        }
+      }
+    });
+
+    test('Random coefficients between 1e-10 and 1e10', () {
+      final random = math.Random(5678);
+      double coefficient() =>
+          math.pow(10, random.nextDouble() * 20 - 10) *
+          (random.nextBool() ? 1 : -1);
+
+      for (var degree = 2; degree <= 4; ++degree) {
+        for (var k = 0; k < 200; ++k) {
+          _expectBackwardStable(
+            Algebraic.fromReal(List.generate(degree + 1, (_) => coefficient())),
+          );
+          _expectBackwardStable(
+            Algebraic.from(
+              List.generate(
+                degree + 1,
+                (_) => Complex(coefficient(), coefficient()),
               ),
             ),
           );
